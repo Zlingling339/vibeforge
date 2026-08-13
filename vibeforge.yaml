@@ -1,0 +1,82 @@
+# VibeForge Configuration
+
+# Project name
+project_name: "VibeForge Demo"
+
+# --------------------------------------------------------------------------
+# Agent configurations
+# Each agent can use a different model and provider.
+# Provider is one of: openai | anthropic | deepseek | groq | ollama
+# --------------------------------------------------------------------------
+agents:
+  # Product Manager Agent — writes the PRD
+  pm:
+    model: gpt-4o
+    provider: openai
+    temperature: 0.4
+
+  # Software Architect Agent — designs tech architecture
+  architect:
+    model: gpt-4o
+    provider: openai
+    temperature: 0.3
+
+  # Frontend Developer Agent — generates UI code
+  frontend:
+    model: gpt-4o
+    provider: openai
+    temperature: 0.3
+
+  # Test Developer Agent — writes test plans and cases
+  tester:
+    model: gpt-4o-mini
+    provider: openai
+    temperature: 0.5
+
+  # Quality Supervisor Agent — gates each phase with PASS / REJECT
+  supervisor:
+    model: gpt-4o
+    provider: openai
+    temperature: 0.2
+
+  # Drift Checker Agent — guards against intent drift across revisions
+  drift_checker:
+    model: gpt-4o-mini
+    provider: openai
+    temperature: 0.3
+
+  # Sketchpad Agent — extracts structured core intent from the user query
+  sketchpad:
+    model: gpt-4o
+    provider: openai
+    temperature: 0.5
+
+  # Memory Agent — summarizes conversation history for long workflows
+  memory:
+    model: gpt-4o-mini
+    provider: openai
+    temperature: 0.3
+
+# --------------------------------------------------------------------------
+# LLM Provider configurations
+# `api_key` accepts shell-style env interpolation: ${VAR_NAME}.
+# `base_url` is optional; omit it to use the provider's official endpoint.
+# --------------------------------------------------------------------------
+providers:
+  openai:
+    api_key: ${OPENAI_API_KEY}
+
+  anthropic:
+    api_key: ${ANTHROPIC_API_KEY}
+
+  deepseek:
+    api_key: ${DEEPSEEK_API_KEY}
+    base_url: https://api.deepseek.com/v1
+
+  groq:
+    api_key: ${GROQ_API_KEY}
+    base_url: https://api.groq.com/openai/v1
+
+  ollama:
+    api_key: not-needed
+    base_url: http://localhost:11434

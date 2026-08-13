@@ -1,0 +1,48 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+.eggs/
+
+# Virtualenvs
+.venv/
+venv/
+env/
+
+# Test / coverage
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# Environment files (NEVER commit secrets)
+.env
+.env.*
+!.env.example
+
+# IDE — keep .cursor/ (your Cursor project config) but skip scratch files
+.cursor/projects/
+.cursor/terminals/
+.cursor/agent-transcripts/
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Build artifacts
+build/
+dist/
+*.whl
+
+# Runtime outputs (vibeforge writes these)
+.vibeforge/
+output/
+
+# Personal config drafts / provider-specific model name experiments.
+# Keep vibeforge.yaml generic in the repo; let each user configure theirs.
+vibeforge.local.yaml
+vibeforge.example.yaml
