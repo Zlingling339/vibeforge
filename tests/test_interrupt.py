@@ -1,22 +1,24 @@
-"""Tests for interrupt / resume behaviour introduced in phase 2.
+"""Tests for the post-interrupt workflow topology.
 
-These exercise the human-in-the-loop nodes in ``engine.graph`` and
-their integration with LangGraph's ``interrupt`` / ``Command(resume=)``
-flow.
+The original human-confirm interrupt nodes
+(``_human_confirm_sketch_node``, ``_human_confirm_req_arch_node``,
+``_human_confirm_final_node``) were removed when the workflow became
+fully automatic. These tests now assert that:
+
+1. ``extract_interrupt_payload`` still works (used by the CLI as a
+   safety net for ad-hoc graphs).
+2. The default compiled workflow no longer contains any
+   ``human_confirm_*`` nodes.
+3. A separately-built minimal interrupt graph still drives
+   ``interrupt`` / ``Command(resume=...)`` correctly.
 """
 
 from typing import TypedDict
 
-import pytest
 from langgraph.graph import StateGraph, END
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.types import Command, Interrupt
 
-from vibeforge.engine.graph import (
-    _human_confirm_sketch_node,
-    _human_confirm_req_arch_node,
-    _human_confirm_final_node,
-)
 from vibeforge.adapters._interrupt import extract_interrupt_payload
 from vibeforge.engine.state import AgentState
 
@@ -88,109 +90,46 @@ class TestExtractInterruptPayload:
 
 
 # --------------------------------------------------------------------------- #
-# Human-confirm node behaviour
-#
-# We patch ``interrupt`` inside ``vibeforge.engine.graph`` since the
-# function is referenced as a module attribute.
+# Compiled workflow must no longer contain human_confirm nodes
 # --------------------------------------------------------------------------- #
 
 
-class TestHumanConfirmSketch:
-    def test_yes_decision_routes_to_pm(self, monkeypatch):
-        monkeypatch.setattr("vibeforge.engine.graph.interrupt", lambda payload: "yes")
-        result = _human_confirm_sketch_node(_state())
-        assert result.goto == "pm"
-        assert result.update["current_phase"] == "sketch_confirmed"  # type: ignore[index]
-        assert result.update["human_feedback"] == ""  # type: ignore[index]
+def test_graph_has_no_human_confirm_nodes():
+    """Workflow is fully automatic; verify no human-confirm nodes remain."""
+    from vibeforge.providers import router as _r
 
-    def test_abort_decision_routes_to_human_confirm_final(self, monkeypatch):
-        monkeypatch.setattr("vibeforge.engine.graph.interrupt", lambda payload: "abort")
-        result = _human_confirm_sketch_node(_state())
-        assert result.goto == "human_confirm_final"
-        assert result.update["current_phase"] == "sketch_aborted"  # type: ignore[index]
+    def _mock_llm(cfg, provs):
+        class FakeLLM:
+            pass
 
-    def test_feedback_loops_back_to_sketchpad(self, monkeypatch):
-        monkeypatch.setattr(
-            "vibeforge.engine.graph.interrupt",
-            lambda payload: "Please add auth support",
-        )
-        result = _human_confirm_sketch_node(_state())
-        assert result.goto == "sketchpad"
-        assert result.update["human_feedback"] == "Please add auth support"  # type: ignore[index]
-        assert result.update["current_phase"] == "sketch_refining"  # type: ignore[index]
+        return FakeLLM()
 
-    def test_dict_payload_decision(self, monkeypatch):
-        monkeypatch.setattr(
-            "vibeforge.engine.graph.interrupt",
-            lambda payload: {"decision": "yes"},
-        )
-        result = _human_confirm_sketch_node(_state())
-        assert result.goto == "pm"
+    _r.create_llm = _mock_llm
+    from vibeforge.config import load_config_cascade
+    from vibeforge.engine.graph import create_workflow
 
-
-class TestHumanConfirmReqArch:
-    def test_yes_routes_to_frontend(self, monkeypatch):
-        monkeypatch.setattr("vibeforge.engine.graph.interrupt", lambda p: "yes")
-        result = _human_confirm_req_arch_node(_state())
-        assert result.goto == "frontend"
-
-    def test_abort_routes_to_human_confirm_final(self, monkeypatch):
-        monkeypatch.setattr("vibeforge.engine.graph.interrupt", lambda p: "abort")
-        result = _human_confirm_req_arch_node(_state())
-        assert result.goto == "human_confirm_final"
-
-    def test_feedback_resets_arch_retry_counter(self, monkeypatch):
-        monkeypatch.setattr(
-            "vibeforge.engine.graph.interrupt",
-            lambda p: "Use PostgreSQL instead",
-        )
-        state = _state(phase_retry_counts={"arch": 3})
-        result = _human_confirm_req_arch_node(state)
-        assert result.goto == "architect"
-        assert result.update["phase_retry_counts"]["arch"] == 0  # type: ignore[index]
-        assert result.update["human_feedback"] == "Use PostgreSQL instead"  # type: ignore[index]
-
-
-class TestHumanConfirmFinal:
-    def test_yes_terminates(self, monkeypatch):
-        monkeypatch.setattr("vibeforge.engine.graph.interrupt", lambda p: "yes")
-        result = _human_confirm_final_node(_state())
-        # No goto -> terminal. Command defaults to () for goto.
-        assert not result.goto or result.goto == ()
-        assert result.update["current_phase"] == "final_confirmed"  # type: ignore[index]
-
-    def test_abort_terminates_with_decision_recorded(self, monkeypatch):
-        monkeypatch.setattr("vibeforge.engine.graph.interrupt", lambda p: "abort")
-        result = _human_confirm_final_node(_state())
-        decisions = result.update["user_decisions"]  # type: ignore[index]
-        assert any(d.get("decision") == "abort" for d in decisions)
-
-    def test_feedback_is_persisted_for_next_run(self, monkeypatch):
-        monkeypatch.setattr(
-            "vibeforge.engine.graph.interrupt",
-            lambda p: "Please emphasise security",
-        )
-        result = _human_confirm_final_node(_state())
-        assert result.update["human_feedback"] == "Please emphasise security"  # type: ignore[index]
-        decisions = result.update["user_decisions"]  # type: ignore[index]
-        assert any(d.get("decision") == "feedback" for d in decisions)
+    cfg = load_config_cascade(require_at_least_one=False)
+    app = create_workflow(cfg.agents, cfg.providers)
+    node_names = list(app.nodes)
+    human_nodes = [n for n in node_names if n.startswith("human_confirm")]
+    assert human_nodes == [], f"Unexpected human-confirm nodes: {human_nodes}"
 
 
 # --------------------------------------------------------------------------- #
-# Full LangGraph integration test: an interrupt then resume cycle
+# Interrupt / resume still works on a minimal graph (CLI safety net)
 # --------------------------------------------------------------------------- #
 
 
 def _build_minimal_interrupt_graph():
-    """Build a one-node graph that uses our interrupt pattern."""
-    from vibeforge.engine.graph import _ask_user
+    """Build a one-node graph that uses LangGraph's interrupt pattern."""
+    from langgraph.types import interrupt
 
     class S(TypedDict):
         history: list  # type: ignore[type-arg]
         decision: str
 
     def node(state):
-        decision = _ask_user({"msg": "ok?"})
+        decision = interrupt({"msg": "ok?"})
         return Command(update={"history": state["history"] + [decision], "decision": str(decision)})
 
     g = StateGraph(S)

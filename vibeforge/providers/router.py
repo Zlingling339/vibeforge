@@ -59,6 +59,23 @@ def create_llm(
         "temperature": agent_config.temperature,
     }
 
+    # BUG-026 fix: propagate max_tokens to the chat model so the
+    # producer agents (PM, Architect, Frontend, Tester) can emit full
+    # documents without mid-section truncation. Default when unset:
+    # none — let the provider pick.
+    if agent_config.max_tokens:
+        kwargs["max_tokens"] = agent_config.max_tokens
+
+    # BUG-027 fix: explicit per-request timeout. Without this,
+    # langchain-openai defaults to httpx's 5-second read timeout which
+    # is far too short for a multi-thousand-token chat completion that
+    # goes through a slow relay (e.g. api520.pro → upstream model).
+    # 5s reads on a 60s generation loop *will* trip ReadTimeout, which
+    # resilient.py then treats as transient and retries, multiplying
+    # the wall time. 90s gives slow models room to finish while still
+    # failing fast enough that the operator sees progress.
+    kwargs["timeout"] = 90.0
+
     # Providers that genuinely do not need an API key (local models).
     keyless_providers = {"ollama"}
 

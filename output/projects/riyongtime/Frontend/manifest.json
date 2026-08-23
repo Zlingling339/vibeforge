@@ -1,0 +1,305 @@
+{
+  "files": [
+    {
+      "path": "index.html",
+      "content": "<!doctype html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"/vite.svg\" />\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" />\n    <title>ShelfLife - 日用品效期管理</title>\n  </head>\n  <body>\n    <div id=\"root\"></div>\n    <script type=\"module\" src=\"/src/main.tsx\"></script>\n  </body>\n</html>\n",
+      "language": "html",
+      "role": "Entrypoint"
+    },
+    {
+      "path": "package.json",
+      "content": "{\n  \"name\": \"shelflife-app\",\n  \"private\": true,\n  \"version\": \"0.0.0\",\n  \"type\": \"module\",\n  \"scripts\": {\n    \"dev\": \"vite\",\n    \"build\": \"vite build\",\n    \"lint\": \"eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0\",\n    \"preview\": \"vite preview\"\n  },\n  \"dependencies\": {\n    \"react\": \"^18.2.0\",\n    \"react-dom\": \"^18.2.0\",\n    \"zustand\": \"^4.5.2\",\n    \"lucide-react\": \"^0.378.0\",\n    \"clsx\": \"^2.1.1\",\n    \"tailwind-merge\": \"^2.3.0\"\n  },\n  \"devDependencies\": {\n    \"@types/react\": \"^18.2.66\",\n    \"@types/react-dom\": \"^18.2.22\",\n    \"@typescript-eslint/eslint-plugin\": \"^7.2.0\",\n    \"@typescript-eslint/parser\": \"^7.2.0\",\n    \"@vitejs/plugin-react\": \"^4.2.1\",\n    \"autoprefixer\": \"^10.4.19\",\n    \"eslint\": \"^8.57.0\",\n    \"eslint-plugin-react-hooks\": \"^4.6.0\",\n    \"eslint-plugin-react-refresh\": \"^0.4.6\",\n    \"postcss\": \"^8.4.38\",\n    \"tailwindcss\": \"^3.4.3\",\n    \"typescript\": \"^5.2.2\",\n    \"vite\": \"^5.2.0\"\n  }\n}\n",
+      "language": "json",
+      "role": "Configuration"
+    },
+    {
+      "path": "vite.config.ts",
+      "content": "import { defineConfig } from 'vite'\nimport react from '@vitejs/plugin-react'\nimport path from 'path'\n\n// https://vitejs.dev/config/\nexport default defineConfig({\n  plugins: [react()],\n  resolve: {\n    alias: {\n      \"@\": path.resolve(__dirname, \"./src\"),\n    },\n  },\n})\n",
+      "language": "typescript",
+      "role": "Configuration"
+    },
+    {
+      "path": "tailwind.config.js",
+      "content": "/** @type {import('tailwindcss').Config} */\nexport default {\n  content: [\n    \"./index.html\",\n    \"./src/**/*.{js,ts,jsx,tsx}\",\n  ],\n  theme: {\n    extend: {\n      colors: {\n        'status-normal': 'hsl(142.1, 76.2%, 36.1%)',\n        'status-warn': 'hsl(38.9, 92.3%, 50.0%)',\n        'status-danger': 'hsl(0, 84.2%, 60.2%)',\n        'status-normal-bg': 'hsl(142.1, 70.6%, 95.3%)',\n        'status-warn-bg': 'hsl(47.9, 95.8%, 95.5%)',\n        'status-danger-bg': 'hsl(0, 85.7%, 97.3%)',\n      },\n      keyframes: {\n        'modal-in': {\n          '0%': { opacity: 0, transform: 'translateY(20px) scale(0.95)' },\n          '100%': { opacity: 1, transform: 'translateY(0) scale(1)' },\n        },\n        'modal-out': {\n          '0%': { opacity: 1, transform: 'translateY(0) scale(1)' },\n          '100%': { opacity: 0, transform: 'translateY(20px) scale(0.95)' },\n        },\n        'overlay-in': {\n          '0%': { opacity: 0 },\n          '100%': { opacity: 1 },\n        },\n        'overlay-out': {\n          '0%': { opacity: 1 },\n          '100%': { opacity: 0 },\n        },\n        'toast-in': {\n          '0%': { opacity: 0, transform: 'translateY(100%)' },\n          '100%': { opacity: 1, transform: 'translateY(0)' },\n        },\n        'toast-out': {\n          '0%': { opacity: 1, transform: 'translateY(0)' },\n          '100%': { opacity: 0, transform: 'translateY(100%)' },\n        },\n      },\n      animation: {\n        'modal-in': 'modal-in 0.2s ease-out forwards',\n        'modal-out': 'modal-out 0.2s ease-in forwards',\n        'overlay-in': 'overlay-in 0.2s ease-out forwards',\n        'overlay-out': 'overlay-out 0.2s ease-in forwards',\n        'toast-in': 'toast-in 0.3s cubic-bezier(0.21, 1.02, 0.73, 1) forwards',\n        'toast-out': 'toast-out 0.3s cubic-bezier(0.25, 0, 0.5, 1) forwards',\n      }\n    },\n  },\n  plugins: [],\n}\n",
+      "language": "javascript",
+      "role": "Configuration"
+    },
+    {
+      "path": "postcss.config.js",
+      "content": "export default {\n  plugins: {\n    tailwindcss: {},\n    autoprefixer: {},\n  },\n}\n",
+      "language": "javascript",
+      "role": "Configuration"
+    },
+    {
+      "path": "tsconfig.json",
+      "content": "{\n  \"compilerOptions\": {\n    \"target\": \"ES2020\",\n    \"useDefineForClassFields\": true,\n    \"lib\": [\"ES2020\", \"DOM\", \"DOM.Iterable\"],\n    \"module\": \"ESNext\",\n    \"skipLibCheck\": true,\n\n    /* Bundler mode */\n    \"moduleResolution\": \"bundler\",\n    \"allowImportingTsExtensions\": true,\n    \"resolveJsonModule\": true,\n    \"isolatedModules\": true,\n    \"noEmit\": true,\n    \"jsx\": \"react-jsx\",\n\n    /* Linting */\n    \"strict\": true,\n    \"noUnusedLocals\": true,\n    \"noUnusedParameters\": true,\n    \"noFallthroughCasesInSwitch\": true,\n\n    /* Aliases */\n    \"baseUrl\": \".\",\n    \"paths\": {\n      \"@/*\": [\"src/*\"]\n    }\n  },\n  \"include\": [\"src\"],\n  \"references\": [{ \"path\": \"./tsconfig.node.json\" }]\n}\n",
+      "language": "json",
+      "role": "Configuration"
+    },
+    {
+      "path": "tsconfig.node.json",
+      "content": "{\n  \"compilerOptions\": {\n    \"composite\": true,\n    \"skipLibCheck\": true,\n    \"module\": \"ESNext\",\n    \"moduleResolution\": \"bundler\",\n    \"allowSyntheticDefaultImports\": true,\n    \"strict\": true\n  },\n  \"include\": [\"vite.config.ts\"]\n}\n",
+      "language": "json",
+      "role": "Configuration"
+    },
+    {
+      "path": "src/main.tsx",
+      "content": "import React from 'react'\nimport ReactDOM from 'react-dom/client'\nimport App from './App.tsx'\nimport './index.css'\n\nReactDOM.createRoot(document.getElementById('root')!).render(\n  <React.StrictMode>\n    <App />\n  </React.StrictMode>,\n)\n",
+      "language": "typescript",
+      "role": "Entrypoint"
+    },
+    {
+      "path": "src/index.css",
+      "content": "@tailwind base;\n@tailwind components;\n@tailwind utilities;\n\n@layer base {\n  :root {\n    --background: 0 0% 100%;\n    --foreground: 222.2 84% 4.9%;\n    --card: 0 0% 100%;\n    --card-foreground: 222.2 84% 4.9%;\n    --popover: 0 0% 100%;\n    --popover-foreground: 222.2 84% 4.9%;\n    --primary: 222.2 47.4% 11.2%;\n    --primary-foreground: 210 40% 98%;\n    --secondary: 210 40% 96.1%;\n    --secondary-foreground: 222.2 47.4% 11.2%;\n    --muted: 210 40% 96.1%;\n    --muted-foreground: 215.4 16.3% 46.9%;\n    --accent: 210 40% 96.1%;\n    --accent-foreground: 222.2 47.4% 11.2%;\n    --destructive: 0 84.2% 60.2%;\n    --destructive-foreground: 210 40% 98%;\n    --border: 214.3 31.8% 91.4%;\n    --input: 214.3 31.8% 91.4%;\n    --ring: 222.2 84% 4.9%;\n    --radius: 0.5rem;\n  }\n\n  body {\n    @apply bg-secondary text-foreground;\n    font-family: -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Helvetica, Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\";\n    -webkit-font-smoothing: antialiased;\n    -moz-osx-font-smoothing: grayscale;\n  }\n}\n",
+      "language": "css",
+      "role": "Styling"
+    },
+    {
+      "path": "src/types.ts",
+      "content": "export const CATEGORIES = ['食品', '护肤美妆', '药品', '日用杂货'] as const;\nexport type Category = typeof CATEGORIES[number];\n\nexport type ItemStatus = '正常' | '临期' | '已过期';\n\nexport interface Item {\n  id: string;\n  name: string;\n  category: Category;\n  productionDate?: string; // YYYY-MM-DD\n  expirationDate: string; // YYYY-MM-DD\n  status: ItemStatus;\n  daysRemaining: number;\n}\n",
+      "language": "typescript",
+      "role": "DataModel"
+    },
+    {
+      "path": "src/lib/utils.ts",
+      "content": "import { type ClassValue, clsx } from \"clsx\"\nimport { twMerge } from \"tailwind-merge\"\nimport { ItemStatus } from \"@/types\";\n\nexport function cn(...inputs: ClassValue[]) {\n  return twMerge(clsx(inputs))\n}\n\nexport function getTodayDateString() {\n  const today = new Date();\n  today.setHours(0, 0, 0, 0);\n  return today.toISOString().split('T')[0];\n}\n\nexport function calculateStatus(expirationDate: string): { status: ItemStatus; daysRemaining: number } {\n  const today = new Date();\n  today.setHours(0, 0, 0, 0);\n  const expDate = new Date(expirationDate);\n  expDate.setHours(0, 0, 0, 0);\n\n  const diffTime = expDate.getTime() - today.getTime();\n  const daysRemaining = Math.ceil(diffTime / (1000 * 60 * 60 * 24));\n\n  let status: ItemStatus;\n  if (daysRemaining < 0) {\n    status = '已过期';\n  } else if (daysRemaining <= 30) {\n    status = '临期';\n  } else {\n    status = '正常';\n  }\n\n  return { status, daysRemaining };\n}\n",
+      "language": "typescript",
+      "role": "Utility"
+    },
+    {
+      "path": "src/store/useStore.ts",
+      "content": "import { create } from 'zustand';\nimport { persist, createJSONStorage } from 'zustand/middleware';\nimport { Item, Category, CATEGORIES } from '@/types';\nimport { calculateStatus } from '@/lib/utils';\n\nexport type ModalState = 'ADD_ITEM' | 'VIEW_ITEM' | null;\n\ninterface AppState {\n  items: Item[];\n  activeCategory: '全部' | Category;\n  activeModal: ModalState;\n  selectedItemId: string | null;\n  toastMessage: string | null;\n\n  // Actions\n  setCategory: (category: '全部' | Category) => void;\n  openModal: (modal: ModalState, itemId?: string) => void;\n  closeModal: () => void;\n  addItem: (itemData: Omit<Item, 'id' | 'status' | 'daysRemaining'>) => void;\n  deleteItem: (id: string) => void;\n  showToast: (message: string) => void;\n  dismissToast: () => void;\n}\n\nexport const useStore = create<AppState>()(\n  persist(\n    (set, get) => ({\n      items: [],\n      activeCategory: '全部',\n      activeModal: null,\n      selectedItemId: null,\n      toastMessage: null,\n\n      setCategory: (category) => set({ activeCategory: category }),\n\n      openModal: (modal, itemId) => set({ activeModal: modal, selectedItemId: itemId || null }),\n\n      closeModal: () => set({ activeModal: null, selectedItemId: null }),\n\n      addItem: (itemData) => {\n        const { status, daysRemaining } = calculateStatus(itemData.expirationDate);\n        const newItem: Item = {\n          ...itemData,\n          id: crypto.randomUUID(),\n          status,\n          daysRemaining,\n        };\n        set((state) => ({ items: [...state.items, newItem] }));\n        get().showToast('添加成功');\n      },\n\n      deleteItem: (id) => {\n        set((state) => ({ items: state.items.filter((item) => item.id !== id) }));\n        get().showToast('物品已移除');\n      },\n      \n      showToast: (message) => {\n        set({ toastMessage: message });\n        setTimeout(() => {\n          get().dismissToast();\n        }, 3000);\n      },\n\n      dismissToast: () => set({ toastMessage: null }),\n    }),\n    {\n      name: 'shelflife-storage',\n      storage: createJSONStorage(() => localStorage),\n      // On rehydration, re-calculate status for all items\n      onRehydrateStorage: () => (state) => {\n        if (state) {\n          const updatedItems = state.items.map(item => {\n            const { status, daysRemaining } = calculateStatus(item.expirationDate);\n            return { ...item, status, daysRemaining };\n          });\n          state.items = updatedItems;\n        }\n      }\n    }\n  )\n);\n",
+      "language": "typescript",
+      "role": "StateManagement"
+    },
+    {
+      "path": "src/App.tsx",
+      "content": "import { useStore } from '@/store/useStore';\nimport { DashboardScreen } from '@/screens/DashboardScreen';\nimport { AddItemModal } from '@/components/AddItemModal';\nimport { ItemDetailModal } from '@/components/ItemDetailModal';\nimport { Toast } from '@/components/Toast';\n\nfunction App() {\n  const { activeModal, selectedItemId, toastMessage } = useStore();\n\n  const selectedItem = useStore(state => \n    state.items.find(item => item.id === selectedItemId)\n  );\n\n  return (\n    <div className=\"relative min-h-screen bg-gray-50\">\n      <DashboardScreen />\n\n      {activeModal === 'ADD_ITEM' && <AddItemModal />}\n      {activeModal === 'VIEW_ITEM' && selectedItem && <ItemDetailModal item={selectedItem} />}\n\n      <Toast message={toastMessage} />\n    </div>\n  );\n}\n\nexport default App;\n",
+      "language": "typescript",
+      "role": "DashboardScreen"
+    },
+    {
+      "path": "src/screens/DashboardScreen.tsx",
+      "content": "import { useMemo } from 'react';\nimport { useStore } from '@/store/useStore';\nimport { CATEGORIES, Item } from '@/types';\nimport { cn } from '@/lib/utils';\nimport { Plus, Package, Utensils, Pill, Shirt } from 'lucide-react';\n\nconst categoryIcons: { [key: string]: React.ReactNode } = {\n  '食品': <Utensils className=\"w-4 h-4 mr-2\" />,\n  '护肤美妆': <Package className=\"w-4 h-4 mr-2\" />,\n  '药品': <Pill className=\"w-4 h-4 mr-2\" />,\n  '日用杂货': <Shirt className=\"w-4 h-4 mr-2\" />,\n};\n\nconst statusStyles = {\n  '正常': 'bg-status-normal-bg text-status-normal border-status-normal',\n  '临期': 'bg-status-warn-bg text-status-warn border-status-warn',\n  '已过期': 'bg-status-danger-bg text-status-danger border-status-danger',\n};\n\nexport function DashboardScreen() {\n  const { items, activeCategory, setCategory, openModal } = useStore();\n\n  const filteredAndSortedItems = useMemo(() => {\n    return items\n      .filter(item => activeCategory === '全部' || item.category === activeCategory)\n      .sort((a, b) => a.daysRemaining - b.daysRemaining);\n  }, [items, activeCategory]);\n\n  const handleAddItem = () => openModal('ADD_ITEM');\n  const handleViewItem = (item: Item) => openModal('VIEW_ITEM', item.id);\n\n  return (\n    <div className=\"max-w-md mx-auto p-4 pb-24\">\n      <header className=\"my-4\">\n        <h1 className=\"text-3xl font-bold text-gray-800\">我的物品</h1>\n        <p className=\"text-gray-500 mt-1\">时刻关注物品效期，告别浪费。</p>\n      </header>\n\n      <div className=\"sticky top-0 bg-gray-50 py-3 z-10\">\n        <div id=\"category-tabs\" className=\"flex space-x-2 overflow-x-auto pb-2 -mx-4 px-4\">\n          {['全部', ...CATEGORIES].map(cat => (\n            <button\n              key={cat}\n              onClick={() => setCategory(cat as any)}\n              className={cn(\n                'px-4 py-2 text-sm font-semibold rounded-full whitespace-nowrap transition-colors duration-200 flex items-center',\n                activeCategory === cat\n                  ? 'bg-primary text-primary-foreground shadow'\n                  : 'bg-white text-gray-600 hover:bg-gray-100'\n              )}\n            >\n              {categoryIcons[cat]} {cat}\n            </button>\n          ))}\n        </div>\n      </div>\n\n      <main id=\"item-list\" className=\"mt-4 space-y-3\">\n        {filteredAndSortedItems.length > 0 ? (\n          filteredAndSortedItems.map(item => (\n            <button\n              key={item.id}\n              id={`item-card-${item.id}`}\n              onClick={() => handleViewItem(item)}\n              className=\"w-full text-left p-4 bg-white rounded-lg shadow-sm border hover:shadow-md transition-all duration-200 flex items-center space-x-4\"\n            >\n              <div className=\"flex-grow\">\n                <p className=\"font-bold text-gray-800\">{item.name}</p>\n                <p className=\"text-sm text-gray-500 mt-1\">到期日: {item.expirationDate}</p>\n              </div>\n              <div className={cn('text-sm font-bold px-3 py-1 rounded-full border text-center', statusStyles[item.status])}>\n                {item.status === '已过期' ? '已过期' : `剩 ${item.daysRemaining} 天`}\n              </div>\n            </button>\n          ))\n        ) : (\n          <div className=\"text-center py-16 text-gray-500\">\n            <p>暂无物品，点击右下角添加。</p>\n          </div>\n        )}\n      </main>\n\n      <button\n        id=\"add-fab\"\n        onClick={handleAddItem}\n        className=\"fixed bottom-6 right-6 bg-primary text-primary-foreground rounded-full w-14 h-14 flex items-center justify-center shadow-lg hover:bg-primary/90 active:scale-95 transition-all duration-200\"\n        aria-label=\"添加新物品\"\n      >\n        <Plus className=\"w-6 h-6\" />\n      </button>\n    </div>\n  );\n}\n",
+      "language": "typescript",
+      "role": "DashboardScreen",
+      "wiring": [
+        {
+          "element_id": "[category-tabs]",
+          "handler_ref": "setCategory",
+          "wired_to_prd_clause": "DashboardScreen > Interactive Elements > [category-tabs]",
+          "validated": "true"
+        },
+        {
+          "element_id": "[item-card]",
+          "handler_ref": "handleViewItem",
+          "wired_to_prd_clause": "DashboardScreen > Interactive Elements > [item-card]",
+          "validated": "true"
+        },
+        {
+          "element_id": "[add-fab]",
+          "handler_ref": "handleAddItem",
+          "wired_to_prd_clause": "DashboardScreen > Interactive Elements > [add-fab]",
+          "validated": "true"
+        }
+      ],
+      "error_path": [
+        "empty-state-display"
+      ]
+    },
+    {
+      "path": "src/components/AddItemModal.tsx",
+      "content": "import { useState, useMemo } from 'react';\nimport { useStore } from '@/store/useStore';\nimport { CATEGORIES, Category } from '@/types';\nimport { cn } from '@/lib/utils';\nimport { getTodayDateString } from '@/lib/utils';\nimport { X } from 'lucide-react';\n\nexport function AddItemModal() {\n  const { closeModal, addItem } = useStore();\n  const [name, setName] = useState('');\n  const [category, setCategory] = useState<Category>('食品');\n  const [prodDate, setProdDate] = useState('');\n  const [expDate, setExpDate] = useState('');\n  const [dateError, setDateError] = useState('');\n\n  const isFormValid = useMemo(() => {\n    if (!name.trim() || !expDate) return false;\n    if (prodDate && expDate && expDate < prodDate) return false;\n    return true;\n  }, [name, prodDate, expDate]);\n\n  const handleExpDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {\n    const newExpDate = e.target.value;\n    setExpDate(newExpDate);\n    if (prodDate && newExpDate && newExpDate < prodDate) {\n      setDateError('过期日期不能早于生产日期');\n    } else {\n      setDateError('');\n    }\n  };\n\n  const handleProdDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {\n    const newProdDate = e.target.value;\n    setProdDate(newProdDate);\n    if (expDate && newProdDate && expDate < newProdDate) {\n      setDateError('过期日期不能早于生产日期');\n    } else {\n      setDateError('');\n    }\n  };\n\n  const handleSubmit = (e: React.FormEvent) => {\n    e.preventDefault();\n    if (!isFormValid) return;\n    addItem({ name, category, productionDate: prodDate, expirationDate: expDate });\n    closeModal();\n  };\n\n  return (\n    <div className=\"fixed inset-0 z-50 flex items-center justify-center\">\n      <div className=\"fixed inset-0 bg-black/50 animate-overlay-in\" onClick={closeModal}></div>\n      <div className=\"relative bg-white rounded-lg shadow-xl w-full max-w-sm m-4 p-6 animate-modal-in\">\n        <div className=\"flex justify-between items-center mb-4\">\n          <h2 className=\"text-xl font-bold\">添加新物品</h2>\n          <button onClick={closeModal} className=\"text-gray-400 hover:text-gray-600\"><X className=\"w-5 h-5\" /></button>\n        </div>\n        <form onSubmit={handleSubmit} className=\"space-y-4\">\n          <div>\n            <label htmlFor=\"item-name\" className=\"block text-sm font-medium text-gray-700\">物品名称</label>\n            <input\n              id=\"input-name\"\n              type=\"text\"\n              value={name}\n              onChange={(e) => setName(e.target.value)}\n              maxLength={20}\n              required\n              className=\"mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-primary focus:border-primary sm:text-sm\"\n            />\n          </div>\n          <div>\n            <label htmlFor=\"item-category\" className=\"block text-sm font-medium text-gray-700\">分类</label>\n            <select\n              id=\"select-category\"\n              value={category}\n              onChange={(e) => setCategory(e.target.value as Category)}\n              className=\"mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-primary focus:border-primary sm:text-sm rounded-md\"\n            >\n              {CATEGORIES.map(cat => <option key={cat}>{cat}</option>)}\n            </select>\n          </div>\n          <div>\n            <label htmlFor=\"prod-date\" className=\"block text-sm font-medium text-gray-700\">生产日期 (可选)</label>\n            <input\n              id=\"input-prod-date\"\n              type=\"date\"\n              value={prodDate}\n              onChange={handleProdDateChange}\n              max={getTodayDateString()}\n              className=\"mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-primary focus:border-primary sm:text-sm\"\n            />\n          </div>\n          <div>\n            <label htmlFor=\"exp-date\" className=\"block text-sm font-medium text-gray-700\">过期日期 (必填)</label>\n            <input\n              id=\"input-exp-date\"\n              type=\"date\"\n              value={expDate}\n              onChange={handleExpDateChange}\n              min={prodDate || getTodayDateString()}\n              required\n              className={cn(\n                'mt-1 block w-full px-3 py-2 bg-white border rounded-md shadow-sm focus:outline-none sm:text-sm',\n                dateError ? 'border-red-500 focus:ring-red-500 focus:border-red-500' : 'border-gray-300 focus:ring-primary focus:border-primary'\n              )}\n            />\n            {dateError && <p className=\"mt-1 text-sm text-red-600\">{dateError}</p>}\n          </div>\n          <div className=\"flex justify-end space-x-3 pt-2\">\n            <button\n              id=\"btn-cancel\"\n              type=\"button\"\n              onClick={closeModal}\n              className=\"px-4 py-2 bg-white border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary\"\n            >\n              取消\n            </button>\n            <button\n              id=\"btn-submit\"\n              type=\"submit\"\n              disabled={!isFormValid}\n              className=\"px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-primary hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary disabled:bg-gray-300 disabled:cursor-not-allowed\"\n            >\n              保存\n            </button>\n          </div>\n        </form>\n      </div>\n    </div>\n  );\n}\n",
+      "language": "typescript",
+      "role": "AddItemModal",
+      "wiring": [
+        {
+          "element_id": "[input-name]",
+          "handler_ref": "setName",
+          "wired_to_prd_clause": "AddItemModal > Interactive Elements > [input-name]",
+          "validated": "true"
+        },
+        {
+          "element_id": "[select-category]",
+          "handler_ref": "setCategory",
+          "wired_to_prd_clause": "AddItemModal > Interactive Elements > [select-category]",
+          "validated": "true"
+        },
+        {
+          "element_id": "[input-prod-date]",
+          "handler_ref": "handleProdDateChange",
+          "wired_to_prd_clause": "AddItemModal > Interactive Elements > [input-prod-date]",
+          "validated": "true"
+        },
+        {
+          "element_id": "[input-exp-date]",
+          "handler_ref": "handleExpDateChange",
+          "wired_to_prd_clause": "AddItemModal > Interactive Elements > [input-exp-date]",
+          "validated": "true"
+        },
+        {
+          "element_id": "[btn-cancel]",
+          "handler_ref": "closeModal",
+          "wired_to_prd_clause": "AddItemModal > Interactive Elements > [btn-cancel]",
+          "validated": "true"
+        },
+        {
+          "element_id": "[btn-submit]",
+          "handler_ref": "handleSubmit",
+          "wired_to_prd_clause": "AddItemModal > Interactive Elements > [btn-submit]",
+          "validated": "true"
+        }
+      ],
+      "error_path": [
+        "invalid-input-date-error"
+      ]
+    },
+    {
+      "path": "src/components/ItemDetailModal.tsx",
+      "content": "import { useStore } from '@/store/useStore';\nimport { Item } from '@/types';\nimport { cn } from '@/lib/utils';\nimport { X, Trash2 } from 'lucide-react';\n\ninterface Props {\n  item: Item;\n}\n\nconst statusStyles = {\n  '正常': 'bg-status-normal-bg text-status-normal',\n  '临期': 'bg-status-warn-bg text-status-warn',\n  '已过期': 'bg-status-danger-bg text-status-danger',\n};\n\nexport function ItemDetailModal({ item }: Props) {\n  const { closeModal, deleteItem } = useStore();\n\n  const handleDelete = () => {\n    deleteItem(item.id);\n    closeModal();\n  };\n\n  if (!item) {\n    return (\n      <div className=\"fixed inset-0 z-50 flex items-center justify-center\">\n        <div className=\"fixed inset-0 bg-black/50 animate-overlay-in\" onClick={closeModal}></div>\n        <div className=\"relative bg-white rounded-lg shadow-xl w-full max-w-sm m-4 p-6 animate-modal-in\">\n          <p>物品不存在或已被删除。</p>\n          <button onClick={closeModal} className=\"mt-4 px-4 py-2 bg-primary text-white rounded-md\">返回</button>\n        </div>\n      </div>\n    );\n  }\n\n  return (\n    <div className=\"fixed inset-0 z-50 flex items-center justify-center\">\n      <div className=\"fixed inset-0 bg-black/50 animate-overlay-in\" onClick={closeModal}></div>\n      <div className=\"relative bg-white rounded-lg shadow-xl w-full max-w-sm m-4 p-6 animate-modal-in\">\n        <div className=\"flex justify-between items-start\">\n          <div className=\"flex-grow\">\n            <h2 className=\"text-2xl font-bold text-gray-800\">{item.name}</h2>\n            <p className=\"text-sm text-gray-500 mt-1\">{item.category}</p>\n          </div>\n          <button id=\"btn-close\" onClick={closeModal} className=\"text-gray-400 hover:text-gray-600 ml-4\"><X className=\"w-5 h-5\" /></button>\n        </div>\n\n        <div className={cn('mt-4 p-3 rounded-lg font-semibold text-center', statusStyles[item.status])}>\n          {item.status === '已过期' ? `已过期 ${Math.abs(item.daysRemaining)} 天` : item.status === '临期' ? `剩余 ${item.daysRemaining} 天` : `剩余 ${item.daysRemaining} 天`}\n        </div>\n\n        <div className=\"mt-4 space-y-2 text-sm text-gray-600\">\n          <div className=\"flex justify-between\">\n            <span>过期日期:</span>\n            <span className=\"font-medium text-gray-800\">{item.expirationDate}</span>\n          </div>\n          {item.productionDate && (\n            <div className=\"flex justify-between\">\n              <span>生产日期:</span>\n              <span className=\"font-medium text-gray-800\">{item.productionDate}</span>\n            </div>\n          )}\n        </div>\n\n        <div className=\"mt-6\">\n          <button\n            id=\"btn-delete\"\n            onClick={handleDelete}\n            className=\"w-full flex items-center justify-center px-4 py-2.5 bg-red-50 border border-red-200 rounded-md text-sm font-medium text-red-600 hover:bg-red-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 transition-colors\"\n          >\n            <Trash2 className=\"w-4 h-4 mr-2\" />\n            删除 / 已处理\n          </button>\n        </div>\n      </div>\n    </div>\n  );\n}\n",
+      "language": "typescript",
+      "role": "ItemDetailModal",
+      "wiring": [
+        {
+          "element_id": "[btn-close]",
+          "handler_ref": "closeModal",
+          "wired_to_prd_clause": "ItemDetailModal > Interactive Elements > [btn-close]",
+          "validated": "true"
+        },
+        {
+          "element_id": "[btn-delete]",
+          "handler_ref": "handleDelete",
+          "wired_to_prd_clause": "ItemDetailModal > Interactive Elements > [btn-delete]",
+          "validated": "true"
+        }
+      ],
+      "error_path": [
+        "item-not-found-error"
+      ]
+    },
+    {
+      "path": "src/components/Toast.tsx",
+      "content": "import { useState, useEffect } from 'react';\nimport { CheckCircle } from 'lucide-react';\n\ninterface ToastProps {\n  message: string | null;\n}\n\nexport function Toast({ message }: ToastProps) {\n  const [isVisible, setIsVisible] = useState(false);\n\n  useEffect(() => {\n    if (message) {\n      setIsVisible(true);\n      const timer = setTimeout(() => {\n        setIsVisible(false);\n      }, 2700); // Animation is 300ms, so hide just before message is cleared\n      return () => clearTimeout(timer);\n    } else {\n      setIsVisible(false);\n    }\n  }, [message]);\n\n  if (!message) return null;\n\n  return (\n    <div \n      className={`fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-4 py-3 rounded-lg shadow-lg bg-gray-800 text-white ${isVisible ? 'animate-toast-in' : 'animate-toast-out'}`}\n    >\n      <CheckCircle className=\"w-5 h-5 text-green-400\" />\n      <span className=\"text-sm font-medium\">{message}</span>\n    </div>\n  );\n}\n",
+      "language": "typescript",
+      "role": "Decorative"
+    }
+  ],
+  "summary": "基于 React、Vite、TypeScript、Zustand 和 Tailwind CSS 构建的日用品效期管理平台原型。实现了物品的增删查、分类过滤、临期状态高亮以及本地持久化存储。",
+  "interaction_audit": {
+    "src/screens/DashboardScreen.tsx": [
+      {
+        "element_id": "[category-tabs]",
+        "handler": "setCategory",
+        "wired_to_prd_clause": "DashboardScreen > Interactive Elements > [category-tabs]"
+      },
+      {
+        "element_id": "[item-card]",
+        "handler": "handleViewItem",
+        "wired_to_prd_clause": "DashboardScreen > Interactive Elements > [item-card]"
+      },
+      {
+        "element_id": "[add-fab]",
+        "handler": "handleAddItem",
+        "wired_to_prd_clause": "DashboardScreen > Interactive Elements > [add-fab]"
+      }
+    ],
+    "src/components/AddItemModal.tsx": [
+      {
+        "element_id": "[input-name]",
+        "handler": "setName",
+        "wired_to_prd_clause": "AddItemModal > Interactive Elements > [input-name]"
+      },
+      {
+        "element_id": "[select-category]",
+        "handler": "setCategory",
+        "wired_to_prd_clause": "AddItemModal > Interactive Elements > [select-category]"
+      },
+      {
+        "element_id": "[input-prod-date]",
+        "handler": "handleProdDateChange",
+        "wired_to_prd_clause": "AddItemModal > Interactive Elements > [input-prod-date]"
+      },
+      {
+        "element_id": "[input-exp-date]",
+        "handler": "handleExpDateChange",
+        "wired_to_prd_clause": "AddItemModal > Interactive Elements > [input-exp-date]"
+      },
+      {
+        "element_id": "[btn-cancel]",
+        "handler": "closeModal",
+        "wired_to_prd_clause": "AddItemModal > Interactive Elements > [btn-cancel]"
+      },
+      {
+        "element_id": "[btn-submit]",
+        "handler": "handleSubmit",
+        "wired_to_prd_clause": "AddItemModal > Interactive Elements > [btn-submit]"
+      }
+    ],
+    "src/components/ItemDetailModal.tsx": [
+      {
+        "element_id": "[btn-close]",
+        "handler": "closeModal",
+        "wired_to_prd_clause": "ItemDetailModal > Interactive Elements > [btn-close]"
+      },
+      {
+        "element_id": "[btn-delete]",
+        "handler": "handleDelete",
+        "wired_to_prd_clause": "ItemDetailModal > Interactive Elements > [btn-delete]"
+      }
+    ]
+  },
+  "interaction_audit_robust": {
+    "src/screens/DashboardScreen.tsx": {
+      "wired": [
+        "[category-tabs]",
+        "[item-card]",
+        "[add-fab]"
+      ],
+      "decorative": [],
+      "missing": []
+    },
+    "src/components/AddItemModal.tsx": {
+      "wired": [
+        "[input-name]",
+        "[select-category]",
+        "[input-prod-date]",
+        "[input-exp-date]",
+        "[btn-cancel]",
+        "[btn-submit]"
+      ],
+      "decorative": [],
+      "missing": []
+    },
+    "src/components/ItemDetailModal.tsx": {
+      "wired": [
+        "[btn-close]",
+        "[btn-delete]"
+      ],
+      "decorative": [],
+      "missing": []
+    }
+  },
+  "screens": [
+    {
+      "name": "DashboardScreen",
+      "path": "src/App.tsx",
+      "route": "/",
+      "role": "DashboardScreen",
+      "description": "应用主界面，展示所有物品列表，提供分类过滤和添加功能。"
+    },
+    {
+      "name": "AddItemModal",
+      "path": "src/components/AddItemModal.tsx",
+      "route": "Modal on /",
+      "role": "AddItemModal",
+      "description": "用于录入新物品信息的弹窗。"
+    },
+    {
+      "name": "ItemDetailModal",
+      "path": "src/components/ItemDetailModal.tsx",
+      "route": "Modal on /",
+      "role": "ItemDetailModal",
+      "description": "展示单个物品详情并提供删除操作的弹窗。"
+    }
+  ]
+}

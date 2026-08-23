@@ -1,82 +1,66 @@
-# VibeForge Configuration
+# VibeForge example: routing every agent through a single OpenAI-compatible
+# relay (here api520.pro) that exposes GPT, Claude, Gemini, DeepSeek under
+# its own display names. The framework only talks the OpenAI chat-completions
+# protocol; the relay translates as needed.
+#
+# Use this as a starting point when your provider sells access via a unified
+# gateway rather than official endpoints. Copy to `vibeforge.yaml` and adjust
+# the model strings to whatever your dashboard shows.
 
-# Project name
-project_name: "VibeForge Demo"
+project_name: "VibeForge Demo (via relay)"
 
-# --------------------------------------------------------------------------
-# Agent configurations
-# Each agent can use a different model and provider.
-# Provider is one of: openai | anthropic | deepseek | groq | ollama
-# --------------------------------------------------------------------------
 agents:
-  # Product Manager Agent — writes the PRD
   pm:
-    model: gpt-4o
+    model: 熊猫-C-9-gemini-3.1-pro-满血1000k
     provider: openai
     temperature: 0.4
 
-  # Software Architect Agent — designs tech architecture
-  architect:
-    model: gpt-4o
-    provider: openai
-    temperature: 0.3
-
-  # Frontend Developer Agent — generates UI code
   frontend:
-    model: gpt-4o
+    model: 熊猫-X-24-kiro-claude-opus-4.6
     provider: openai
     temperature: 0.3
+    # Fallback chain: if the primary LLM exhausts its retry budget
+    # (504 / 429 / timeout), the agent tries each entry below in order
+    # with the same retry budget. Only when *every* entry fails does
+    # the workflow HALT. ``temperature`` defaults to the primary agent's
+    # settings when omitted; there is no max_tokens cap.
+    fallback:
+      - model: 熊猫-A-7-[200k]gemini-2.5-pro
+        provider: openai
+      - model: gpt-5.5
+        provider: openai  
+                         
+                         
 
-  # Test Developer Agent — writes test plans and cases
   tester:
-    model: gpt-4o-mini
+    model: 熊猫-A-7-[200k]gemini-2.5-pro
     provider: openai
     temperature: 0.5
 
-  # Quality Supervisor Agent — gates each phase with PASS / REJECT
   supervisor:
-    model: gpt-4o
+    # No LLM at runtime — HardRuleEngine only. The model entry is kept
+    # so ``get_config("supervisor")`` resolves correctly (fallback to
+    # ``pm`` would give a wrong LLM). ``temperature`` is ignored.
+    # Uses provider: openai (NOT anthropic) because api520.pro only exposes
+    # OpenAI-compatible /chat/completions, not Anthropic's /v1/messages.
+    model: 熊猫-特供-7-claude-haiku-4.5-20251001-满血速度快
     provider: openai
-    temperature: 0.2
 
-  # Drift Checker Agent — guards against intent drift across revisions
   drift_checker:
-    model: gpt-4o-mini
+    # Only LLM-using quality gate now. Receives multi-artefact input.
+    model: 熊猫-A-10-gpt-5.4
     provider: openai
     temperature: 0.3
 
-  # Sketchpad Agent — extracts structured core intent from the user query
-  sketchpad:
-    model: gpt-4o
-    provider: openai
-    temperature: 0.5
-
-  # Memory Agent — summarizes conversation history for long workflows
   memory:
-    model: gpt-4o-mini
+    model: gpt-5.5
     provider: openai
     temperature: 0.3
 
-# --------------------------------------------------------------------------
-# LLM Provider configurations
-# `api_key` accepts shell-style env interpolation: ${VAR_NAME}.
-# `base_url` is optional; omit it to use the provider's official endpoint.
-# --------------------------------------------------------------------------
 providers:
+  # All models route through the OpenAI-compatible relay (api520.pro).
+  # The relay translates OpenAI /chat/completions calls to GPT, Claude,
+  # Gemini, DeepSeek, etc. — we never call /v1/messages directly.
   openai:
     api_key: ${OPENAI_API_KEY}
-
-  anthropic:
-    api_key: ${ANTHROPIC_API_KEY}
-
-  deepseek:
-    api_key: ${DEEPSEEK_API_KEY}
-    base_url: https://api.deepseek.com/v1
-
-  groq:
-    api_key: ${GROQ_API_KEY}
-    base_url: https://api.groq.com/openai/v1
-
-  ollama:
-    api_key: not-needed
-    base_url: http://localhost:11434
+    base_url: https://api520.pro/v1

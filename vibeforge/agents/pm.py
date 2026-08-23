@@ -1,84 +1,20 @@
-"""Product Manager Agent - Creates Product Requirements Document."""
+"""Product Manager Agent - Creates Product Requirements Document.
+
+The prompt string lives in ``vibeforge/agents/prompts/pm.py`` so users
+can repurpose the framework without touching this file.
+
+v3: emits both ``PRD.md`` (full requirements + Screen Inventory) and a
+short ``TechStack.md`` (≤500 words) in the same response. The downstream
+frontend agent reads PRD; the user reads TechStack.md to validate the
+chosen technology stack.
+"""
 
 from langgraph.types import Command
 
 from vibeforge.agents.base import BaseAgent
 from vibeforge.engine.state import AgentState
 from vibeforge.engine.state_utils import as_text
-
-
-PM_SYSTEM_PROMPT = """You are an expert Product Manager. Your task is to create a comprehensive, well-structured Product Requirements Document (PRD).
-
-Your PRD must include:
-1. **Product Vision**: High-level purpose and value proposition
-2. **User Stories (US)**: Each with clear acceptance criteria
-3. **Functional Requirements**: What the system must do
-4. **Non-Functional Requirements**: Performance, security, usability
-5. **Edge Cases**: Error handling, boundary conditions
-6. **Success Metrics**: How to measure success
-
-Critical rules:
-- Each acceptance criterion must be quantifiable and testable
-- Cover both happy path AND edge cases
-- Use "Given... When... Then..." format for acceptance criteria
-- Map each user story to specific features
-- Be specific about data, not vague about behavior
-
-Output ONLY the PRD in Markdown format. Start with "# Product Requirements Document" """
-
-
-class PMAgent(BaseAgent):
-    """Product Manager Agent that generates structured PRDs."""
-    
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, name="PMAgent", **kwargs)
-    
-    def run(self, state: AgentState) -> Command:
-        """
-        Generate PRD based on user query and core intent.
-        
-        Args:
-            state: Current workflow state
-            
-        Returns:
-            Command with prd content and phase update
-        """
-        user_query = state.get("user_query", "")
-        core_intent = state.get("core_intent", "")
-        sketch_content = state.get("sketch_content", "")
-        human_feedback = state.get("human_feedback", "")
-
-        # BUG-013 fix: read prior rejection reasons from the indexed dict
-        # rather than scanning the full iteration_log (O(1) vs O(n)).
-        # We keep the iteration_log scan as a fallback for safety.
-        previous_rejections = _collect_rejections(state, "prd")
-        
-        # Build prompt
-        preamble = f"""Create a comprehensive Product Requirements Document.
-
-## User's Initial Idea
-{user_query}
-
-## Core Intent (from sketchpad)
-{core_intent}
-
-## Sketchpad Notes
-{sketch_content}"""
-
-        user_message = _build_user_message(preamble, previous_rejections, human_feedback)
-        
-        messages = self._format_messages(PM_SYSTEM_PROMPT, user_message, state)
-        response = self._invoke_llm(messages)
-
-        # NOTE: do NOT reset retry_count here. Retry accounting is
-        # owned by route_after_supervisor and SupervisorAgent.
-        # See BUG-009/014.
-        # BUG-015 fix: consume human_feedback once; clear immediately
-        # so it doesn't leak into the next agent.
-        # BUG-016 fix: coerce non-str to "".
-        _, clear_cmd = _consume_human_feedback(state)
-        merged = {**clear_cmd.update, "prd": as_text(response, field="prd"), "current_phase": "pm_done"}
-        return Command(update=merged)
+from vibeforge.agents.prompts.pm import PM_SYSTEM_PROMPT  # noqa: F401 (re-export)
 
 
 def _consume_human_feedback(state: AgentState) -> tuple[str, Command]:
@@ -119,7 +55,7 @@ def _collect_rejections(state: AgentState, target_doc: str) -> list:
     return [
         str(entry.get("reason", ""))
         for entry in log
-        if entry.get("agent") == "supervisor"
+        if entry.get("agent") in ("supervisor", "drift_checker")
         and entry.get("action") == "REJECT"
         and entry.get("target_doc") == target_doc
     ]
@@ -156,9 +92,77 @@ def _format_user_feedback(feedback: str) -> str:
 
 
 def _build_user_message(preamble: str, rejections: list, human_feedback: str = "") -> str:
-    """Compose the common user_message tail used by all 4 producer agents."""
+    """Compose the common user_message tail used by all producer agents."""
     return (
         preamble
         + _format_previous_rejections(rejections)
         + _format_user_feedback(human_feedback)
     )
+
+
+class PMAgent(BaseAgent):
+    """Product Manager Agent that generates structured PRDs."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, name="PMAgent", **kwargs)
+
+    def run(self, state: AgentState) -> Command:
+        """Generate PRD based on user query.
+
+        v3: sketchpad removed — ``core_intent`` is no longer
+        pre-extracted, the user query is the only input the PM needs.
+        """
+        user_query = state.get("user_query", "")
+        human_feedback = state.get("human_feedback", "")
+
+        previous_rejections = _collect_rejections(state, "prd")
+
+        preamble = f"""Create a comprehensive Product Requirements Document AND a short Tech Stack document from this user idea.
+
+## User's Initial Idea
+{user_query}
+
+Remember: you must output TWO markdown documents:
+1. The full PRD (sections 1-9 below)
+2. A short `## Tech Stack` section at the very end (≤500 words) covering framework, language, key libraries, state management, build tool, and run command.
+
+Use first-principles reasoning — derive the simplest design that solves the user's actual problem."""
+
+        user_message = _build_user_message(preamble, previous_rejections, human_feedback)
+
+        messages = self._format_messages(PM_SYSTEM_PROMPT, user_message, state)
+        response = self._invoke_llm(messages)
+
+        raw_response = as_text(response, field="prd")
+        prd_text, tech_stack_text = self._split_prd_and_tech_stack(raw_response)
+
+        _, clear_cmd = _consume_human_feedback(state)
+        merged = {
+            **clear_cmd.update,
+            "prd": prd_text,
+            "tech_stack": tech_stack_text,
+            "current_phase": "pm_done",
+            "drift_target_owner": None,
+        }
+        return Command(update=merged)
+
+    @staticmethod
+    def _split_prd_and_tech_stack(raw: str) -> tuple[str, str]:
+        """Split the PM's combined output into the PRD and Tech Stack sections.
+
+        The PM emits a PRD followed by a ``## Tech Stack`` heading.
+        We split on that heading and return (prd, tech_stack). If no
+        Tech Stack heading is found the entire text is the PRD.
+        """
+        import re
+        tech_marker = re.search(
+            r"(?:^|\n)(#{1,3}\s*Tech(?:nical)?\s+[Ss]tack[#\s]*)\n",
+            raw,
+            flags=re.MULTILINE,
+        )
+        if not tech_marker:
+            return raw, ""
+        tech_start = tech_marker.end()
+        prd_text = raw[: tech_marker.start()].strip()
+        tech_stack_text = raw[tech_start:].strip()
+        return prd_text, tech_stack_text

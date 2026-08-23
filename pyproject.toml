@@ -42,6 +42,7 @@ dev = [
 
 [project.scripts]
 vibeforge = "vibeforge.main:main"
+vibeforge-mcp = "vibeforge.mcp_server:main"
 
 [build-system]
 requires = ["hatchling"]

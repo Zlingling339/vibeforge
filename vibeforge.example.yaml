@@ -1,0 +1,64 @@
+# VibeForge example: routing every agent through a single OpenAI-compatible
+# relay that exposes GPT, Claude, Gemini, DeepSeek under its own display names.
+# The framework only talks the OpenAI chat-completions protocol; the relay
+# translates as needed.
+#
+# Use this as a starting point when your provider sells access via a unified
+# gateway rather than official endpoints. Copy to `vibeforge.yaml` and adjust
+# the model strings to whatever your dashboard shows.
+
+project_name: "VibeForge Demo (via relay)"
+
+agents:
+  pm:
+    model: <PM_MODEL_NAME>
+    provider: openai
+    temperature: 0.4
+
+  frontend:
+    model: <FRONTEND_MODEL_NAME>
+    provider: openai
+    temperature: 0.3
+    # Fallback chain: if the primary LLM exhausts its retry budget
+    # (504 / 429 / timeout), the agent tries each entry below in order
+    # with the same retry budget. Only when *every* entry fails does
+    # the workflow HALT. ``temperature`` defaults to the primary agent's
+    # settings when omitted; there is no max_tokens cap.
+    fallback:
+      - model: <FRONTEND_FALLBACK_MODEL_1>
+        provider: openai
+      - model: <FRONTEND_FALLBACK_MODEL_2>
+        provider: openai
+
+  tester:
+    model: <TESTER_MODEL_NAME>
+    provider: openai
+    temperature: 0.5
+
+  supervisor:
+    # No LLM at runtime — HardRuleEngine only. The model entry is kept
+    # so ``get_config("supervisor")`` resolves correctly (fallback to
+    # ``pm`` would give a wrong LLM). ``temperature`` is ignored.
+    # Uses provider: openai because most relays only expose
+    # OpenAI-compatible /chat/completions, not Anthropic's /v1/messages.
+    model: <SUPERVISOR_MODEL_NAME>
+    provider: openai
+
+  drift_checker:
+    # Only LLM-using quality gate now. Receives multi-artefact input.
+    model: <DRIFT_CHECKER_MODEL_NAME>
+    provider: openai
+    temperature: 0.3
+
+  memory:
+    model: <MEMORY_MODEL_NAME>
+    provider: openai
+    temperature: 0.3
+
+providers:
+  # All models route through the OpenAI-compatible relay.
+  # The relay translates OpenAI /chat/completions calls to GPT, Claude,
+  # Gemini, DeepSeek, etc. — we never call /v1/messages directly.
+  openai:
+    api_key: ${OPENAI_API_KEY}
+    base_url: https://<YOUR_RELAY_HOST>/v1

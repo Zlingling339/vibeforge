@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "project_name": "vibeforge_project",
+  "generated_at": "2026-08-18T22:31:34.345477",
+  "current_phase": "memory_saved",
+  "supervisor_signal": "HALT",
+  "artifacts": [
+    {
+      "path": "PRD.md",
+      "kind": "markdown",
+      "bytes": 5075,
+      "sha256_16": "3a99607e1a4a42f2",
+      "source_field": "prd"
+    },
+    {
+      "path": "TechStack.md",
+      "kind": "markdown",
+      "bytes": 730,
+      "sha256_16": "ae0c683b7416ac3c",
+      "source_field": "tech_stack"
+    },
+    {
+      "path": "Frontend/index.html",
+      "kind": "html",
+      "bytes": 27151,
+      "sha256_16": "85d7a44a9cddd602",
+      "source_field": "frontend_code",
+      "role": "entry"
+    },
+    {
+      "path": "Frontend/manifest.json",
+      "kind": "json",
+      "bytes": 33440,
+      "sha256_16": "2661e01f1ee57668",
+      "source_field": "frontend_manifest"
+    }
+  ],
+  "artifact_count": 4
+}

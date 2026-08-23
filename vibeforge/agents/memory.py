@@ -1,13 +1,16 @@
 """Memory Agent - Manages historical context and project memory."""
 
 import json
+import logging
 from pathlib import Path
-from typing import Optional, Dict, Any
+from typing import Optional, Dict, Any, List
 
 from langgraph.types import Command
 
 from vibeforge.agents.base import BaseAgent
 from vibeforge.engine.state import AgentState
+
+logger = logging.getLogger("vibeforge.memory")
 
 
 class MemoryAgent(BaseAgent):
@@ -99,10 +102,32 @@ class MemoryAgent(BaseAgent):
         return Command(update={"current_phase": "memory_saved"})
 
     def _load_previous_context(self) -> Optional[Dict[str, Any]]:
-        """Load previous project context if exists."""
+        """Load previous project context if exists.
+
+        BUG-023 fix: refusing to load context.json that is older than 1
+        hour. Fresh user queries should not be polluted by stale
+        artefacts from a previous run that may have a different user
+        intent. For genuinely long-running workflows that need to
+        resume across restarts, persistent resume should use the
+        LangGraph checkpoint (``SqliteSaver``) — not a global file
+        that mutates between runs.
+        """
         context_file = self.memory_dir / "context.json"
 
         if not context_file.exists():
+            return None
+
+        # Skip stale context. Use file mtime as a proxy for "age".
+        try:
+            age_seconds = context_file.stat().st_mtime and (
+                __import__("time").time() - context_file.stat().st_mtime
+            )
+        except OSError:
+            return None
+        if age_seconds is None or age_seconds > 3600:
+            logger.info(
+                "BUG-023: skipping stale memory context.json (%.0fs old)", age_seconds or 0,
+            )
             return None
 
         try:
@@ -137,6 +162,9 @@ class MemoryAgent(BaseAgent):
         output_dir = self.memory_dir / "documents"
         output_dir.mkdir(parents=True, exist_ok=True)
 
+        # v3: tech_stack is now embedded in the PRD as a final section;
+        # still keep a standalone TechStack.md when present (legacy /
+        # optional). Frontend.md is the JSON manifest.
         docs = [
             ("PRD.md", state.get("prd", "")),
             ("TechStack.md", state.get("tech_stack", "")),
@@ -148,6 +176,15 @@ class MemoryAgent(BaseAgent):
             if content:
                 with open(output_dir / filename, "w", encoding="utf-8") as f:
                     f.write(content)
+
+        # v3: emit CorrectiveLog.md — every drift_checker / supervisor
+        # REJECT recorded in iteration_log, in chronological order, with
+        # the recommendation that was passed back upstream. Lets the
+        # user audit *why* a run took N retries without re-running.
+        corrective = self._build_corrective_log(state)
+        if corrective:
+            with open(output_dir / "CorrectiveLog.md", "w", encoding="utf-8") as f:
+                f.write(corrective)
 
     def _generate_summary(self, state: AgentState) -> str:
         """Generate a brief summary of the project."""
@@ -175,6 +212,47 @@ class MemoryAgent(BaseAgent):
                 summary_parts.append(f"Rejections: {rejections}")
 
         return " | ".join(summary_parts) if summary_parts else "New project"
+
+    def _build_corrective_log(self, state: AgentState) -> str:
+        """Format every REJECT entry from iteration_log into a markdown audit.
+
+        Each entry: timestamp | agent | target_doc | reason | resolution.
+        Returns empty string when no rejections occurred (skip the file).
+        """
+        log = state.get("iteration_log") or []
+        rejections = [e for e in log if e.get("action") == "REJECT"]
+        if not rejections:
+            return ""
+
+        lines: List[str] = [
+            "# Corrective Log",
+            "",
+            "This document captures every quality-gate REJECT during the",
+            "run, in chronological order. Use it to audit *why* the",
+            "framework spent N attempts on a particular phase.",
+            "",
+            f"Total rejections: **{len(rejections)}**",
+            "",
+        ]
+
+        for idx, entry in enumerate(rejections, 1):
+            ts = entry.get("timestamp", "")
+            agent = entry.get("agent", "?")
+            target = entry.get("target_doc", "?")
+            reason = entry.get("reason", "")
+            resolution = entry.get("resolution", "")
+            lines.append(f"## {idx}. {ts} | {agent} | {target}")
+            lines.append("")
+            if reason:
+                lines.append(f"**Reason**: {reason}")
+            if resolution:
+                lines.append("")
+                lines.append(f"**Resolution (passed upstream)**: {resolution}")
+            lines.append("")
+            lines.append("---")
+            lines.append("")
+
+        return "\n".join(lines).rstrip() + "\n"
 
 
 def _now_iso() -> str:

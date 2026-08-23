@@ -44,9 +44,9 @@ class TestRouteAfterSupervisor:
         state = _state(current_phase="pm_done", supervisor_signal="PASS")
         assert route_after_supervisor(state) == "architect"
 
-    def test_pass_after_arch_routes_to_human_confirm(self):
+    def test_pass_after_arch_routes_to_frontend(self):
         state = _state(current_phase="arch_done", supervisor_signal="PASS")
-        assert route_after_supervisor(state) == "human_confirm_req_arch"
+        assert route_after_supervisor(state) == "frontend"
 
     def test_pass_after_frontend_routes_to_tester(self):
         state = _state(current_phase="frontend_done", supervisor_signal="PASS")
@@ -64,14 +64,14 @@ class TestRouteAfterSupervisor:
         )
         assert route_after_supervisor(state) == "pm"
 
-    def test_reject_at_max_retries_escalates(self):
-        # Default max_retries is 3, so 3 means "already at limit -> escalate".
+    def test_reject_at_max_retries_terminates_workflow(self):
+        # Default max_retries is 3, so 3 means "already at limit -> terminate".
         state = _state(
             current_phase="pm_done",
             supervisor_signal="REJECT",
             phase_retry_counts={"pm": 3},
         )
-        assert route_after_supervisor(state) == "human_confirm_final"
+        assert route_after_supervisor(state) == "memory_final"
 
     def test_reject_for_frontend_routes_back_to_frontend(self):
         state = _state(
@@ -81,9 +81,9 @@ class TestRouteAfterSupervisor:
         )
         assert route_after_supervisor(state) == "frontend"
 
-    def test_halt_always_escalates_to_human(self):
+    def test_halt_terminates_workflow(self):
         state = _state(current_phase="arch_done", supervisor_signal="HALT")
-        assert route_after_supervisor(state) == "human_confirm_final"
+        assert route_after_supervisor(state) == "memory_final"
 
     def test_retry_counter_is_per_phase_not_global(self):
         """BUG-014 regression test: pm retries should not affect arch counter."""

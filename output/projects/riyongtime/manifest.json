@@ -1,0 +1,167 @@
+{
+  "schema_version": 1,
+  "project_name": "riyongtime",
+  "generated_at": "2026-08-20T14:58:51.873935",
+  "current_phase": "memory_saved",
+  "supervisor_signal": "HALT",
+  "artifacts": [
+    {
+      "path": "PRD.md",
+      "kind": "markdown",
+      "bytes": 5033,
+      "sha256_16": "4e8015190fed5768",
+      "source_field": "prd"
+    },
+    {
+      "path": "TechStack.md",
+      "kind": "markdown",
+      "bytes": 647,
+      "sha256_16": "1334c361a65892b4",
+      "source_field": "tech_stack"
+    },
+    {
+      "path": "Frontend/index.html",
+      "kind": "html",
+      "bytes": 368,
+      "sha256_16": "5aa8949e51179c8f",
+      "source_field": "frontend_code",
+      "role": "Entrypoint"
+    },
+    {
+      "path": "Frontend/package.json",
+      "kind": "json",
+      "bytes": 939,
+      "sha256_16": "a8809594ec3cc779",
+      "source_field": "frontend_code",
+      "role": "Configuration"
+    },
+    {
+      "path": "Frontend/vite.config.ts",
+      "kind": "typescript",
+      "bytes": 270,
+      "sha256_16": "b3924928a3942a10",
+      "source_field": "frontend_code",
+      "role": "Configuration"
+    },
+    {
+      "path": "Frontend/tailwind.config.js",
+      "kind": "javascript",
+      "bytes": 1847,
+      "sha256_16": "8d070c648be8fd08",
+      "source_field": "frontend_code",
+      "role": "Configuration"
+    },
+    {
+      "path": "Frontend/postcss.config.js",
+      "kind": "javascript",
+      "bytes": 80,
+      "sha256_16": "190c877db466995b",
+      "source_field": "frontend_code",
+      "role": "Configuration"
+    },
+    {
+      "path": "Frontend/tsconfig.json",
+      "kind": "json",
+      "bytes": 689,
+      "sha256_16": "da61d59139985720",
+      "source_field": "frontend_code",
+      "role": "Configuration"
+    },
+    {
+      "path": "Frontend/tsconfig.node.json",
+      "kind": "json",
+      "bytes": 233,
+      "sha256_16": "bb9fd8592a9e3646",
+      "source_field": "frontend_code",
+      "role": "Configuration"
+    },
+    {
+      "path": "Frontend/src/main.tsx",
+      "kind": "typescript",
+      "bytes": 236,
+      "sha256_16": "abe0edc1f91f5d41",
+      "source_field": "frontend_code",
+      "role": "Entrypoint"
+    },
+    {
+      "path": "Frontend/src/index.css",
+      "kind": "css",
+      "bytes": 1048,
+      "sha256_16": "88c73cfb9e775e13",
+      "source_field": "frontend_code",
+      "role": "Styling"
+    },
+    {
+      "path": "Frontend/src/types.ts",
+      "kind": "typescript",
+      "bytes": 369,
+      "sha256_16": "9c71513ff4869695",
+      "source_field": "frontend_code",
+      "role": "DataModel"
+    },
+    {
+      "path": "Frontend/src/lib/utils.ts",
+      "kind": "typescript",
+      "bytes": 916,
+      "sha256_16": "23979cc114370d36",
+      "source_field": "frontend_code",
+      "role": "Utility"
+    },
+    {
+      "path": "Frontend/src/store/useStore.ts",
+      "kind": "typescript",
+      "bytes": 2449,
+      "sha256_16": "e554b37bb667ac96",
+      "source_field": "frontend_code",
+      "role": "StateManagement"
+    },
+    {
+      "path": "Frontend/src/App.tsx",
+      "kind": "typescript",
+      "bytes": 786,
+      "sha256_16": "48ab58a7ecd480b5",
+      "source_field": "frontend_code",
+      "role": "DashboardScreen"
+    },
+    {
+      "path": "Frontend/src/screens/DashboardScreen.tsx",
+      "kind": "typescript",
+      "bytes": 3652,
+      "sha256_16": "5c52a92c70613510",
+      "source_field": "frontend_code",
+      "role": "DashboardScreen"
+    },
+    {
+      "path": "Frontend/src/components/AddItemModal.tsx",
+      "kind": "typescript",
+      "bytes": 5535,
+      "sha256_16": "676530ca0287a9fa",
+      "source_field": "frontend_code",
+      "role": "AddItemModal"
+    },
+    {
+      "path": "Frontend/src/components/ItemDetailModal.tsx",
+      "kind": "typescript",
+      "bytes": 3038,
+      "sha256_16": "3c0b5a344d3289c7",
+      "source_field": "frontend_code",
+      "role": "ItemDetailModal"
+    },
+    {
+      "path": "Frontend/src/components/Toast.tsx",
+      "kind": "typescript",
+      "bytes": 953,
+      "sha256_16": "547726fe78b1074a",
+      "source_field": "frontend_code",
+      "role": "Decorative"
+    },
+    {
+      "path": "Frontend/manifest.json",
+      "kind": "json",
+      "bytes": 32945,
+      "sha256_16": "a41624cd2449f004",
+      "source_field": "frontend_manifest"
+    }
+  ],
+  "artifact_count": 20
+}

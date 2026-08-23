@@ -5,85 +5,127 @@ real ``mcp.server.Server`` instance. The actual business logic lives
 in ``mcp_tools.py`` so it can be unit-tested without depending on the
 MCP SDK API.
 
-Compatible with both legacy ``@server.list_tools()`` style (mcp<2) and
-the newer ``add_request_handler`` style (mcp>=2).
+Compatible with MCP >= 1.0 using the high-level ``on_*`` callback API
+which automatically declares capabilities and registers handlers.
 """
 
 import asyncio
 import logging
-from typing import Any, Dict, List
+import os
+import sys
+from pathlib import Path
+
+# Load .env BEFORE importing config or anything that touches providers.
+# Searches: cwd, project root (parent of vibeforge/), ~/.vibeforge/.env
+#
+# Allowlist override: variables explicitly declared in .env win over any
+# shell env (preventing the "stale export OPENAI_API_KEY=... from the
+# shell profile keeps winning" trap). Other env vars (PATH, HTTP_PROXY,
+# LANG, ...) are not touched.
+def _load_dotenv_early() -> None:
+    try:
+        from dotenv import dotenv_values, load_dotenv
+    except ImportError:
+        return
+
+    candidates = [
+        Path.cwd() / ".env",
+        Path(__file__).resolve().parent.parent / ".env",
+        Path.home() / ".vibeforge" / ".env",
+    ]
+    for p in candidates:
+        if p.exists():
+            declared = {k: v for k, v in dotenv_values(p).items() if v is not None}
+            load_dotenv(p, override=False)
+            for k, v in declared.items():
+                os.environ[k] = v
+            logging.getLogger("vibeforge.config").info(
+                "[VibeForge] loaded .env from %s (allowlisted %d keys)", p, len(declared)
+            )
+            return
+
+
+_load_dotenv_early()
 
 from mcp.server import Server
-from mcp.types import Tool, TextContent
+from mcp import types as t
 
 from vibeforge.mcp_tools import (
     TOOL_SCHEMAS,
     dispatch_tool_call,
 )
+from vibeforge.config import load_config_cascade, print_config_fingerprint
 
 
 logger = logging.getLogger("vibeforge.mcp")
 
-server = Server("vibeforge-mcp")
+
+# --- Tool callbacks -------------------------------------------------------- #
+# These signatures match ``Server.__init__``'s ``on_list_tools`` and
+# ``on_call_tool``. Returning them via the constructor ensures the
+# capabilities dict advertises ``tools={}`` to clients (otherwise the
+# client never asks ``tools/list`` and reports "0 tools").
+
+async def _on_list_tools(
+    ctx: Any,
+    params: t.PaginatedRequestParams | None,
+) -> t.ListToolsResult:
+    """Return the registry of tools this server exposes."""
+    tools = [t.Tool(**schema) for schema in TOOL_SCHEMAS]
+    return t.ListToolsResult(tools=tools)
 
 
-# --------------------------------------------------------------------- #
-# MCP API compatibility shim
-# --------------------------------------------------------------------- #
+async def _on_call_tool(
+    ctx: Any,
+    params: t.CallToolRequestParams,
+) -> t.CallToolResult:
+    """Dispatch a tool call to the matching handler."""
+    try:
+        result = await dispatch_tool_call(params.name, params.arguments or {})
+        # Result is a list of TextContent (and possibly other Content blocks)
+        contents = [r for r in result if isinstance(r, t.ContentBlock)]
+        if not contents:
+            contents = [t.TextContent(type="text", text="(no output)")]
+        return t.CallToolResult(content=contents)
+    except Exception as e:
+        logger.exception("tools/call %s failed", params.name)
+        return t.CallToolResult(
+            content=[t.TextContent(type="text", text=f"Error: {e}")],
+            is_error=True,
+        )
 
 
-def _has_decorator_api() -> bool:
-    """Whether the installed mcp version supports ``@server.list_tools()``."""
-    return hasattr(server, "list_tools") and callable(getattr(server, "list_tools"))
+# --- Server instance ------------------------------------------------------- #
+# Passing the callbacks via the constructor registers them AND declares the
+# ``tools`` capability so Cursor's MCP client knows to call tools/list.
+
+server = Server(
+    "vibeforge-mcp",
+    on_list_tools=_on_list_tools,
+    on_call_tool=_on_call_tool,
+)
 
 
-def _register_tools_legacy() -> None:
-    """Register tools using the ``@server.list_tools()`` decorator API."""
-    schemas = TOOL_SCHEMAS
-
-    @server.list_tools()  # type: ignore[misc]
-    async def _list_tools() -> List[Tool]:
-        return [Tool(**schema) for schema in schemas]
-
-    @server.call_tool()  # type: ignore[misc]
-    async def _call_tool(name: str, arguments: dict) -> List[TextContent]:
-        try:
-            result = await dispatch_tool_call(name, arguments)
-            return [r for r in result if isinstance(r, (TextContent,))]
-        except Exception as e:
-            logger.exception("call_tool %s failed", name)
-            return [TextContent(type="text", text=f"Error: {e}")]
-
-
-def _register_tools_modern() -> None:
-    """Register tools using ``add_request_handler`` (mcp>=2)."""
-    from mcp.types import ListToolsRequest, CallToolRequest
-
-    schemas = TOOL_SCHEMAS
-
-    @server.list_tools()  # type: ignore[misc]
-    async def _list_tools() -> List[Tool]:
-        return [Tool(**schema) for schema in schemas]
-
-    # Fallback: legacy decorator style may still work in 2.x for now
-    # even though the canonical API has changed. We attempt it first.
-
-if hasattr(server, "list_tools") and callable(getattr(server, "list_tools")):
-    _register_tools_legacy()
-else:
-    logger.warning(
-        "Installed mcp version does not expose @server.list_tools(). "
-        "MCP server wiring skipped; CLI workflow still works."
-    )
-
-
-# --------------------------------------------------------------------- #
+# --------------------------------------------------------------------------- #
 # Entry point
-# --------------------------------------------------------------------- #
+# --------------------------------------------------------------------------- #
 
 
 async def main():
-    logging.basicConfig(level=logging.INFO)
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s %(name)s %(levelname)s %(message)s",
+        stream=sys.stderr,
+    )
+
+    # Emit config fingerprint (helps debug "why is my base_url not used?")
+    try:
+        cfg = load_config_cascade(require_at_least_one=False)
+        print_config_fingerprint(cfg, stream=sys.stderr)
+    except Exception as exc:
+        logger.warning("Config cascade failed: %s", exc)
+
+    from mcp.server.stdio import stdio_server
     async with stdio_server() as (read_stream, write_stream):
         await server.run(
             read_stream,
@@ -92,17 +134,5 @@ async def main():
         )
 
 
-# stdio_server is imported lazily so module import doesn't fail
-# when running under older mcp versions.
-try:
-    from mcp.server.stdio import stdio_server
-except ImportError:  # pragma: no cover
-    stdio_server = None  # type: ignore[assignment]
-
-
 if __name__ == "__main__":
-    if stdio_server is None:
-        raise RuntimeError(
-            "mcp.server.stdio is unavailable in the installed mcp version."
-        )
     asyncio.run(main())

@@ -1,0 +1,15 @@
+{
+  "name": "vibeforge_project",
+  "core_intent": "",
+  "user_query": "做一个手机端饭店点单系统，要完整交互原型，交互逻辑完整且正确",
+  "last_modified": "2026-08-18T22:31:34.346547",
+  "current_phase": "memory_saved",
+  "supervisor_signal": "HALT",
+  "human_feedback": "",
+  "max_retries": null,
+  "phase_retry_counts": {
+    "pm": 0,
+    "frontend": 0
+  },
+  "rejection_feedback": {}
+}

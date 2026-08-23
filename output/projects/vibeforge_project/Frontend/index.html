@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>极简点单</title>
+    <script src="https://unpkg.com/vue@3.4.27/dist/vue.global.js"></script>
+    <style>
+        :root {
+            --primary-color: #4f46e5; /* Indigo 600 */
+            --primary-color-light: #eef2ff; /* Indigo 50 */
+            --success-color: #16a34a; /* Green 600 */
+            --danger-color: #dc2626; /* Red 600 */
+            --bg-color: #f8fafc; /* Slate 50 */
+            --surface-color: #ffffff;
+            --text-primary: #1e293b; /* Slate 800 */
+            --text-secondary: #64748b; /* Slate 500 */
+            --text-on-primary: #ffffff;
+            --border-color: #e2e8f0; /* Slate 200 */
+            --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+            --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+            --radius-md: 0.375rem;
+            --radius-lg: 0.5rem;
+            --radius-full: 9999px;
+        }
+
+        body {
+            margin: 0;
+            font-family: var(--font-sans);
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            overscroll-behavior-y: contain;
+        }
+
+        #app {
+            max-width: 375px;
+            margin: 0 auto;
+            background-color: var(--surface-color);
+            min-height: 100vh;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* Utility Classes */
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border-width: 0;
+        }
+
+        /* Main Layout */
+        .menu-layout {
+            display: flex;
+            height: calc(100vh - 60px); /* Adjust for potential bottom bar */
+        }
+
+        .category-sidebar {
+            width: 90px;
+            background-color: var(--bg-color);
+            overflow-y: auto;
+            flex-shrink: 0;
+        }
+
+        .category-tab {
+            padding: 16px 8px;
+            font-size: 14px;
+            text-align: center;
+            cursor: pointer;
+            border: none;
+            background: none;
+            width: 100%;
+            color: var(--text-secondary);
+            border-left: 3px solid transparent;
+            transition: background-color 0.2s, color 0.2s;
+        }
+
+        .category-tab.active {
+            background-color: var(--surface-color);
+            color: var(--text-primary);
+            font-weight: 600;
+            border-left-color: var(--primary-color);
+        }
+
+        .item-list-container {
+            flex-grow: 1;
+            overflow-y: auto;
+            padding: 16px;
+            scroll-behavior: smooth;
+        }
+
+        .category-section h2 {
+            font-size: 18px;
+            margin-top: 24px;
+            margin-bottom: 12px;
+        }
+        .category-section:first-child h2 { margin-top: 0; }
+
+        .item-card {
+            display: flex;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .item-card img {
+            width: 80px;
+            height: 80px;
+            border-radius: var(--radius-md);
+            object-fit: cover;
+            margin-right: 12px;
+        }
+
+        .item-info {
+            flex-grow: 1;
+        }
+
+        .item-info h3 {
+            font-size: 16px;
+            margin: 0 0 4px;
+        }
+
+        .item-info p {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin: 0 0 8px;
+        }
+
+        .item-price {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--primary-color);
+        }
+
+        .item-controls {
+            display: flex;
+            align-items: center;
+            margin-left: auto;
+        }
+
+        .item-controls button {
+            width: 28px;
+            height: 28px;
+            border-radius: var(--radius-full);
+            border: 1px solid var(--primary-color);
+            background-color: transparent;
+            color: var(--primary-color);
+            font-size: 20px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background-color 0.2s, color 0.2s;
+        }
+        .item-controls button:active { transform: scale(0.95); }
+        .item-controls .item-add-btn {
+            background-color: var(--primary-color);
+            color: var(--text-on-primary);
+        }
+        .item-controls .item-count {
+            min-width: 24px;
+            text-align: center;
+            font-size: 16px;
+            font-weight: 500;
+        }
+
+        /* Bottom Cart Bar */
+        .bottom-cart-bar {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: calc(100% - 40px);
+            max-width: 335px;
+            height: 56px;
+            background-color: var(--text-primary);
+            color: var(--text-on-primary);
+            border-radius: var(--radius-full);
+            box-shadow: var(--shadow-lg);
+            display: flex;
+            align-items: center;
+            padding: 0 8px 0 20px;
+            cursor: pointer;
+            transition: transform 0.3s ease-out, opacity 0.3s;
+        }
+        .cart-bar-enter-from, .cart-bar-leave-to {
+            transform: translate(-50%, 100px);
+            opacity: 0;
+        }
+
+        .cart-icon-wrapper {
+            position: relative;
+        }
+        .cart-icon-wrapper .count-badge {
+            position: absolute;
+            top: -5px;
+            right: -8px;
+            background-color: var(--danger-color);
+            color: white;
+            border-radius: var(--radius-full);
+            font-size: 10px;
+            font-weight: bold;
+            padding: 2px 5px;
+            min-width: 16px;
+            text-align: center;
+            line-height: 1;
+        }
+
+        .cart-total-price {
+            font-size: 18px;
+            font-weight: bold;
+            margin-left: 12px;
+        }
+
+        .cart-checkout-btn {
+            margin-left: auto;
+            background-color: var(--primary-color);
+            color: var(--text-on-primary);
+            border: none;
+            border-radius: var(--radius-full);
+            padding: 8px 20px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        /* Cart Modal */
+        .cart-modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 10;
+        }
+        .modal-enter-from .cart-modal-overlay, .modal-leave-to .cart-modal-overlay {
+            opacity: 0;
+        }
+        .modal-enter-active .cart-modal-overlay, .modal-leave-active .cart-modal-overlay {
+            transition: opacity 0.3s ease;
+        }
+
+        .cart-modal-content {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background-color: var(--surface-color);
+            border-top-left-radius: var(--radius-lg);
+            border-top-right-radius: var(--radius-lg);
+            padding: 16px;
+            padding-bottom: 80px; /* Space for submit button */
+            max-height: 70vh;
+            z-index: 20;
+            display: flex;
+            flex-direction: column;
+        }
+        .modal-enter-from .cart-modal-content, .modal-leave-to .cart-modal-content {
+            transform: translateY(100%);
+        }
+        .modal-enter-active .cart-modal-content, .modal-leave-active .cart-modal-content {
+            transition: transform 0.3s ease;
+        }
+
+        .cart-modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+        .cart-modal-header h2 { font-size: 20px; margin: 0; }
+        .clear-cart-btn {
+            background: none; border: none; color: var(--text-secondary); font-size: 14px; cursor: pointer;
+            display: flex; align-items: center; gap: 4px;
+        }
+
+        .cart-item-list {
+            overflow-y: auto;
+            flex-grow: 1;
+        }
+        .cart-item {
+            display: flex;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .cart-item:last-child { border-bottom: none; }
+        .cart-item-details { flex-grow: 1; }
+        .cart-item-details h3 { font-size: 16px; margin: 0; }
+        .cart-item-details .price { font-size: 14px; color: var(--text-secondary); margin-top: 4px; }
+
+        .submit-order-container {
+            position: absolute;
+            bottom: 0; left: 0; right: 0;
+            padding: 16px;
+            background: var(--surface-color);
+            border-top: 1px solid var(--border-color);
+        }
+        .submit-order-btn {
+            width: 100%;
+            height: 48px;
+            background-color: var(--primary-color);
+            color: var(--text-on-primary);
+            border: none;
+            border-radius: var(--radius-md);
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background-color 0.2s;
+        }
+        .submit-order-btn:disabled {
+            background-color: #9ca3af; /* Gray 400 */
+            cursor: not-allowed;
+        }
+        .spinner {
+            width: 20px; height: 20px; border: 2px solid rgba(255,255,255,0.3); border-top-color: white; border-radius: 50%;
+            animation: spin 1s linear infinite; margin-right: 8px;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .error-toast {
+            background-color: var(--danger-color);
+            color: white;
+            padding: 8px 16px;
+            border-radius: var(--radius-md);
+            text-align: center;
+            font-size: 14px;
+            margin-bottom: 12px;
+        }
+
+        /* Success Screen */
+        .success-screen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            text-align: center;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .success-icon {
+            width: 80px; height: 80px; background-color: var(--success-color); border-radius: 50%;
+            display: flex; align-items: center; justify-content: center; margin-bottom: 24px;
+        }
+        .success-icon svg { color: white; width: 48px; height: 48px; }
+        .success-screen h1 { font-size: 24px; margin-bottom: 8px; }
+        .success-screen p { color: var(--text-secondary); margin-bottom: 32px; }
+        .back-to-menu-btn {
+            width: 100%; max-width: 280px; height: 48px; background-color: var(--primary-color);
+            color: var(--text-on-primary); border: none; border-radius: var(--radius-md);
+            font-size: 16px; font-weight: 600; cursor: pointer;
+        }
+
+        /* Loading & Empty States */
+        .skeleton-loader {
+            display: flex;
+            height: 100vh;
+        }
+        .skeleton-sidebar { width: 90px; background-color: var(--bg-color); padding: 16px 8px; }
+        .skeleton-line { background-color: #e5e7eb; border-radius: var(--radius-md); }
+        .skeleton-sidebar .skeleton-line { height: 20px; margin-bottom: 20px; }
+        .skeleton-main { flex-grow: 1; padding: 16px; }
+        .skeleton-card { display: flex; align-items: center; margin-bottom: 16px; }
+        .skeleton-img { width: 80px; height: 80px; background-color: #e5e7eb; border-radius: var(--radius-md); margin-right: 12px; }
+        .skeleton-text-group { flex-grow: 1; }
+        .skeleton-text-group .skeleton-line:first-child { width: 60%; height: 16px; margin-bottom: 8px; }
+        .skeleton-text-group .skeleton-line:nth-child(2) { width: 80%; height: 12px; margin-bottom: 12px; }
+        .skeleton-text-group .skeleton-line:last-child { width: 40%; height: 16px; }
+
+        .empty-state {
+            text-align: center; padding: 40px 20px;
+        }
+        .empty-state svg { width: 100px; height: 100px; color: var(--border-color); margin-bottom: 16px; }
+        .empty-state h3 { font-size: 18px; margin-bottom: 8px; }
+        .empty-state p { color: var(--text-secondary); }
+    </style>
+</head>
+<body>
+
+<div id="app">
+    <!-- Screen: MenuScreen -->
+    <div v-if="currentScreen === 'menu'">
+        <div v-if="isLoading" class="skeleton-loader" aria-live="polite">
+            <div class="skeleton-sidebar">
+                <div class="skeleton-line" v-for="i in 6"></div>
+            </div>
+            <div class="skeleton-main">
+                <div class="skeleton-card" v-for="i in 5">
+                    <div class="skeleton-img"></div>
+                    <div class="skeleton-text-group">
+                        <div class="skeleton-line"></div>
+                        <div class="skeleton-line"></div>
+                        <div class="skeleton-line"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div v-else-if="menuData.length === 0" class="empty-state">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10Z"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><path d="M9 9h.01"/><path d="M15 9h.01"/></svg>
+            <h3>暂无菜品</h3>
+            <p>请联系服务员</p>
+        </div>
+
+        <div v-else class="menu-layout">
+            <nav class="category-sidebar">
+                <button 
+                    v-for="category in menuData" 
+                    :key="category.id"
+                    :id="'category-tab-' + category.id"
+                    class="category-tab" 
+                    :class="{ active: activeCategory === category.id }"
+                    @click="scrollToCategory(category.id)">
+                    {{ category.name }}
+                </button>
+            </nav>
+            <main class="item-list-container" @scroll="handleScroll">
+                <section v-for="category in menuData" :key="category.id" :id="'category-section-' + category.id">
+                    <h2>{{ category.name }}</h2>
+                    <div v-for="item in category.items" :key="item.id" class="item-card">
+                        <img :src="item.image" :alt="item.name">
+                        <div class="item-info">
+                            <h3>{{ item.name }}</h3>
+                            <p>{{ item.description }}</p>
+                            <div class="item-price">¥{{ item.price.toFixed(2) }}</div>
+                        </div>
+                        <div class="item-controls">
+                            <button 
+                                v-if="cart[item.id] > 0" 
+                                :id="'item-minus-btn-' + item.id"
+                                class="item-minus-btn" 
+                                @click="updateCart(item, -1)" 
+                                aria-label="减少一份">－</button>
+                            <span v-if="cart[item.id] > 0" class="item-count">{{ cart[item.id] }}</span>
+                            <button 
+                                :id="'item-add-btn-' + item.id"
+                                class="item-add-btn" 
+                                @click="updateCart(item, 1)" 
+                                aria-label="增加一份">＋</button>
+                        </div>
+                    </div>
+                </section>
+            </main>
+        </div>
+
+        <transition name="cart-bar">
+            <div v-if="totalItems > 0" id="bottom-cart-bar" class="bottom-cart-bar" @click="isCartModalVisible = true">
+                <div class="cart-icon-wrapper">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+                    <span class="count-badge">{{ totalItems }}</span>
+                </div>
+                <div class="cart-total-price">¥{{ totalPrice.toFixed(2) }}</div>
+                <div class="cart-checkout-btn">去结算</div>
+            </div>
+        </transition>
+    </div>
+
+    <!-- Screen: CartModal -->
+    <transition name="modal">
+        <div v-if="isCartModalVisible" class="cart-modal-container">
+            <div id="cart-overlay" class="cart-modal-overlay" @click="isSubmitting ? null : isCartModalVisible = false"></div>
+            <div class="cart-modal-content">
+                <div v-if="submissionError" class="error-toast">{{ submissionError }}</div>
+                <div class="cart-modal-header">
+                    <h2>购物车</h2>
+                    <button id="clear-cart-btn" class="clear-cart-btn" @click="clearCart">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                        清空
+                    </button>
+                </div>
+                <div class="cart-item-list">
+                    <div v-for="item in cartItems" :key="item.id" class="cart-item">
+                        <div class="cart-item-details">
+                            <h3>{{ item.name }}</h3>
+                            <div class="price">¥{{ item.price.toFixed(2) }}</div>
+                        </div>
+                        <div class="item-controls">
+                            <button :id="'cart-item-minus-' + item.id" class="item-minus-btn" @click="updateCart(item, -1)" aria-label="减少一份">－</button>
+                            <span class="item-count">{{ cart[item.id] }}</span>
+                            <button :id="'cart-item-add-' + item.id" class="item-add-btn" @click="updateCart(item, 1)" aria-label="增加一份">＋</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="submit-order-container">
+                    <button id="submit-order-btn" class="submit-order-btn" @click="submitOrder" :disabled="isSubmitting">
+                        <div v-if="isSubmitting" class="spinner"></div>
+                        {{ isSubmitting ? '提交中...' : `确认下单 ¥${totalPrice.toFixed(2)}` }}
+                    </button>
+                </div>
+            </div>
+        </div>
+    </transition>
+
+    <!-- Screen: SuccessScreen -->
+    <div v-if="currentScreen === 'success'" class="success-screen">
+        <div class="success-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+        </div>
+        <h1>下单成功</h1>
+        <p>订单号：#{{ orderNumber }}<br>后厨正在快马加鞭为您制作</p>
+        <button id="back-to-menu-btn" class="back-to-menu-btn" @click="backToMenu">返回菜单</button>
+    </div>
+
+</div>
+
+<script type="module">
+    const { createApp, ref, computed, onMounted, watch, nextTick } = Vue;
+
+    const mockMenuData = [
+        {
+            id: 'hot',
+            name: '热销推荐',
+            items: [
+                { id: 1, name: '招牌麻辣小龙虾', description: '本店头牌，鲜香麻辣', price: 128.00, image: 'https://images.unsplash.com/photo-1559847844-5315695dadae?w=100&h=100&fit=crop' },
+                { id: 2, name: '蒜蓉烤生蚝', description: '一打6只，蒜香浓郁', price: 78.50, image: 'https://images.unsplash.com/photo-1599599810694-b5b37304c349?w=100&h=100&fit=crop' },
+            ]
+        },
+        {
+            id: 'staple',
+            name: '主食',
+            items: [
+                { id: 3, name: '扬州炒饭', description: '粒粒分明，配料丰富', price: 28.00, image: 'https://images.unsplash.com/photo-1599558158484-2b34712539a2?w=100&h=100&fit=crop' },
+                { id: 4, name: '海鲜疙瘩汤', description: '暖心暖胃', price: 32.00, image: 'https://images.unsplash.com/photo-1625944022799-4100d1425828?w=100&h=100&fit=crop' },
+            ]
+        },
+        {
+            id: 'drinks',
+            name: '酒水饮料',
+            items: [
+                { id: 5, name: '冰镇酸梅汤', description: '解辣神器', price: 12.00, image: 'https://images.unsplash.com/photo-1553787499-6f91b841d178?w=100&h=100&fit=crop' },
+                { id: 6, name: '可口可乐', description: '快乐肥宅水', price: 5.00, image: 'https://images.unsplash.com/photo-1622483767028-3f66f32a64ba?w=100&h=100&fit=crop' },
+            ]
+        }
+    ];
+
+    createApp({
+        setup() {
+            // State
+            const currentScreen = ref('menu'); // 'menu', 'success'
+            const isLoading = ref(true);
+            const menuData = ref([]);
+            const cart = ref({}); // { itemId: quantity }
+            const itemMap = ref({}); // { itemId: itemObject }
+            const activeCategory = ref('');
+            const isCartModalVisible = ref(false);
+            const isSubmitting = ref(false);
+            const submissionError = ref('');
+            const orderNumber = ref('');
+
+            // Computed Properties
+            const totalItems = computed(() => Object.values(cart.value).reduce((sum, qty) => sum + qty, 0));
+            const totalPrice = computed(() => {
+                return Object.entries(cart.value).reduce((sum, [itemId, qty]) => {
+                    const item = itemMap.value[itemId];
+                    return sum + (item ? item.price * qty : 0);
+                }, 0);
+            });
+            const cartItems = computed(() => {
+                return Object.keys(cart.value)
+                    .map(itemId => itemMap.value[itemId])
+                    .filter(Boolean); // Filter out any potential undefined items
+            });
+
+            // Methods
+            const fetchMenu = () => {
+                isLoading.value = true;
+                setTimeout(() => {
+                    // Simulate API call
+                    menuData.value = mockMenuData;
+                    // menuData.value = []; // Test empty state
+                    if (menuData.value.length > 0) {
+                        activeCategory.value = menuData.value[0].id;
+                        const tempItemMap = {};
+                        menuData.value.forEach(cat => cat.items.forEach(item => tempItemMap[item.id] = item));
+                        itemMap.value = tempItemMap;
+                    }
+                    isLoading.value = false;
+                }, 1000);
+            };
+
+            const updateCart = (item, change) => {
+                const currentQty = cart.value[item.id] || 0;
+                const newQty = currentQty + change;
+                if (newQty > 0) {
+                    cart.value[item.id] = newQty;
+                } else {
+                    delete cart.value[item.id];
+                }
+            };
+
+            const clearCart = () => {
+                if (window.confirm('确定要清空购物车吗？')) {
+                    cart.value = {};
+                    isCartModalVisible.value = false;
+                }
+            };
+
+            const submitOrder = () => {
+                isSubmitting.value = true;
+                submissionError.value = '';
+                console.log('Submitting order with items:', JSON.parse(JSON.stringify(cart.value)));
+
+                setTimeout(() => {
+                    // Simulate API call success/failure
+                    if (Math.random() > 0.15) { // 85% success rate
+                        orderNumber.value = `A${Math.floor(1000 + Math.random() * 9000)}`;
+                        currentScreen.value = 'success';
+                        isCartModalVisible.value = false;
+                        cart.value = {}; // AC5: Clear cart on success
+                    } else {
+                        submissionError.value = '网络繁忙，请重试';
+                    }
+                    isSubmitting.value = false;
+                }, 1500);
+            };
+
+            const backToMenu = () => {
+                currentScreen.value = 'menu';
+                orderNumber.value = '';
+                // Cart is already cleared after submission
+            };
+
+            const scrollToCategory = (categoryId) => {
+                activeCategory.value = categoryId;
+                const element = document.getElementById(`category-section-${categoryId}`);
+                if (element) {
+                    element.scrollIntoView({ behavior: 'smooth' });
+                }
+            };
+
+            const handleScroll = (event) => {
+                const container = event.target;
+                const scrollPosition = container.scrollTop + container.clientHeight / 3;
+
+                for (const category of menuData.value) {
+                    const element = document.getElementById(`category-section-${category.id}`);
+                    if (element && scrollPosition >= element.offsetTop) {
+                        activeCategory.value = category.id;
+                    }
+                }
+            };
+
+            // Lifecycle
+            onMounted(fetchMenu);
+
+            // Watchers
+            watch(totalItems, (newTotal) => {
+                if (newTotal === 0 && isCartModalVisible.value) {
+                    isCartModalVisible.value = false; // AC: Auto-close modal when cart becomes empty
+                }
+            });
+
+            return {
+                // State
+                currentScreen,
+                isLoading,
+                menuData,
+                cart,
+                activeCategory,
+                isCartModalVisible,
+                isSubmitting,
+                submissionError,
+                orderNumber,
+                // Computed
+                totalItems,
+                totalPrice,
+                cartItems,
+                // Methods
+                updateCart,
+                clearCart,
+                submitOrder,
+                backToMenu,
+                scrollToCategory,
+                handleScroll
+            };
+        }
+    }).mount('#app');
+
+</script>
+</body>
+</html>

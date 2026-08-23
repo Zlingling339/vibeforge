@@ -1,20 +1,16 @@
 """CLI adapter for VibeForge.
 
-BUG-005 fix: this module used to start a workflow and never resume it
-when the human-confirm nodes called ``interrupt``. We now:
-
-1. Detect ``__interrupt__`` events in the stream.
-2. Display the interrupt payload to the user via Click.
-3. Ask the user for a decision ("yes", "abort", or feedback text).
-4. Resume the workflow by calling ``app.stream(Command(resume=...))``
-   with the same thread_id.
-5. Loop until the workflow reaches a terminal state.
-6. Finally save the terminal state via ``FileStorage.save_project``.
+BUG-005 fix (legacy): this module used to start a workflow and never
+resume it when the human-confirm nodes called ``interrupt``. Those
+nodes have been removed in favour of an automatic workflow, but the
+interrupt detection / resume / loop logic is preserved as a safety net
+so ad-hoc workflows that still emit interrupts keep working.
 
 The flow is wrapped in a try/except so any unhandled interruption
 logs the current state to disk for offline inspection.
 """
 
+import logging
 import re
 import sys
 from typing import Any, Dict, Optional
@@ -22,11 +18,24 @@ from typing import Any, Dict, Optional
 import click
 from langgraph.types import Command
 
-from vibeforge.config import load_config
-from vibeforge.engine.graph import create_workflow, CONFIRM_YES, CONFIRM_ABORT
+from vibeforge.config import (
+    load_config_cascade,
+    load_config,
+    print_config_fingerprint,
+)
+from vibeforge.engine.graph import create_workflow
 from vibeforge.engine.state import AgentState
 from vibeforge.storage.file_storage import FileStorage
 from vibeforge.adapters._interrupt import extract_interrupt_payload as _extract_interrupt_payload
+
+
+# Sentinel values used in resume payloads. Kept here so the CLI is
+# self-contained even when the graph no longer needs them.
+CONFIRM_YES = "yes"
+CONFIRM_ABORT = "abort"
+
+
+logger = logging.getLogger("vibeforge.cli")
 
 
 # --------------------------------------------------------------------------- #
@@ -46,6 +55,7 @@ def _build_initial_state(query: str, human_feedback: str = "") -> AgentState:
         "prd": "",
         "tech_stack": "",
         "frontend_code": "",
+        "frontend_file_count": 0,
         "test_plan": "",
         "iteration_log": [],
         "current_phase": "init",
@@ -63,9 +73,41 @@ def _build_initial_state(query: str, human_feedback: str = "") -> AgentState:
 
 
 def _format_interrupt_for_display(payload: Dict[str, Any]) -> str:
+    """Render the human-readable track of a dual-track interrupt payload.
+
+    Always works: falls back to legacy fields if ``machine_payload`` is absent.
+    """
     interrupt_type = payload.get("type", "interrupt")
     message = payload.get("message", "Continue?")
-    return f"\n{'=' * 60}\n[{interrupt_type.upper()}]\n{message}\n{'=' * 60}\n"
+    bar = "=" * 60
+    lines = [f"\n{bar}", f"[{interrupt_type.upper()}]", message]
+
+    machine = payload.get("machine_payload") or {}
+    options = machine.get("available_options") or []
+    if options:
+        lines.append("")
+        lines.append("Options:")
+        for opt in options:
+            key = opt.get("key", "")
+            label = opt.get("label", key)
+            desc = opt.get("description", "")
+            lines.append(f"  - {key:10s} {label}" + (f"  ({desc})" if desc else ""))
+
+    ctx = machine.get("context") or {}
+    if ctx:
+        # Show a compact, line-per-key rendering of small contexts.
+        compact_keys = ("current_phase", "supervisor_signal", "doc_sizes",
+                        "sketch_chars", "core_intent_chars",
+                        "prd_chars", "tech_stack_chars")
+        shown = {k: v for k, v in ctx.items() if k in compact_keys}
+        if shown:
+            lines.append("")
+            lines.append("Context:")
+            for k, v in shown.items():
+                lines.append(f"  {k}: {v}")
+
+    lines.append(bar)
+    return "\n".join(lines) + "\n"
 
 
 # --------------------------------------------------------------------------- #
@@ -149,10 +191,19 @@ def _run_workflow_until_done(
 
 
 @click.group()
-@click.version_option(version="0.1.0")
-def cli():
-    """VibeForge - Multi-Agent Collaboration Framework for Automated Software Prototyping."""
-    pass
+@click.version_option(version="0.2.0")
+@click.option(
+    "--verbose", "-v",
+    is_flag=True,
+    help="Enable debug logging",
+)
+def cli(verbose: bool):
+    """VibeForge — multi-agent collaboration framework."""
+    logging.basicConfig(
+        level=logging.DEBUG if verbose else logging.INFO,
+        format="%(asctime)s %(name)s %(levelname)s %(message)s",
+        stream=sys.stderr,
+    )
 
 
 @cli.command()
@@ -160,8 +211,8 @@ def cli():
 @click.option(
     "--config", "-c",
     type=click.Path(exists=True),
-    default="vibeforge.yaml",
-    help="Path to configuration file",
+    default=None,
+    help="Path to a single config file. Default: cascade (vibeforge.yaml + vibeforge.local.yaml + ~/.vibeforge/config.yaml)",
 )
 @click.option(
     "--output", "-o",
@@ -186,20 +237,35 @@ def cli():
     default="",
     help="Inject free-form human feedback into the initial state",
 )
-def run(query: str, config: str, output: str, auto_confirm: bool,
-        project_name: Optional[str], feedback: str):
+@click.option(
+    "--no-fingerprint",
+    is_flag=True,
+    help="Suppress the config fingerprint on startup",
+)
+def run(query: str, config: Optional[str], output: str, auto_confirm: bool,
+        project_name: Optional[str], feedback: str, no_fingerprint: bool):
     """Run the VibeForge workflow with a project idea."""
 
     # Configuration ----------------------------------------------------- #
     try:
-        cfg = load_config(config)
-    except FileNotFoundError:
-        click.echo(f"Error: Configuration file '{config}' not found.", err=True)
-        click.echo("Please create a vibeforge.yaml file or specify another config with --config")
-        sys.exit(1)
+        if config:
+            cfg = load_config(config)
+            cfg._loaded_paths = [config]
+        else:
+            cfg = load_config_cascade(require_at_least_one=False)
+            if not cfg._loaded_paths:
+                click.echo(
+                    "Error: no vibeforge.yaml / vibeforge.local.yaml / ~/.vibeforge/config.yaml found.",
+                    err=True,
+                )
+                click.echo("Run 'vibeforge init-config' to scaffold one.", err=True)
+                sys.exit(1)
     except Exception as e:
         click.echo(f"Error loading configuration: {e}", err=True)
         sys.exit(1)
+
+    if not no_fingerprint:
+        print_config_fingerprint(cfg)
 
     click.echo("Starting VibeForge workflow...")
     click.echo(f"Project: {cfg.project_name}")
@@ -241,6 +307,49 @@ def run(query: str, config: str, output: str, auto_confirm: bool,
     click.echo("-" * 50)
     click.echo(f"Workflow completed. Saved to: {path}")
     click.echo("Use 'vibeforge status <project>' or 'vibeforge list-projects' to inspect.")
+
+
+@cli.command()
+@click.option(
+    "--config", "-c",
+    type=click.Path(exists=True),
+    default=None,
+    help="Config file or path (default: cascade)",
+)
+@click.option(
+    "--no-env",
+    is_flag=True,
+    help="Skip .env loading (debug only)",
+)
+def fingerprint(config: Optional[str], no_env: bool):
+    """Print which config files were loaded and a fingerprint of each provider (no secrets)."""
+    if not no_env:
+        # Re-run the early .env loader for standalone use.
+        try:
+            from dotenv import load_dotenv
+            for p in [Path.cwd() / ".env",
+                      Path.home() / ".vibeforge" / ".env"]:
+                if p.exists():
+                    load_dotenv(p, override=False)
+                    break
+        except ImportError:
+            pass
+
+    if config:
+        cfg = load_config(config)
+        cfg._loaded_paths = [config]
+    else:
+        try:
+            cfg = load_config_cascade(require_at_least_one=False)
+        except Exception as e:
+            click.echo(f"Error: {e}", err=True)
+            sys.exit(1)
+
+    if not cfg._loaded_paths:
+        click.echo("No config files found.", err=True)
+        sys.exit(1)
+
+    print_config_fingerprint(cfg)
 
 
 @cli.command()
